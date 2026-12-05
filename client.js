@@ -50,6 +50,7 @@
       'action.reload': '刷新页面',
       'action.open': '打开',
       'action.reconnect': '重新连接画面',
+      'action.external': '在系统浏览器中打开',
       'tab.new': '新建页面',
       'tab.close': '关闭这个页面',
       'tab.closeAll': '关闭全部标签页',
@@ -66,7 +67,6 @@
       'toast.externalFailed': '没能唤起默认浏览器',
       'url.placeholder': '输入网址，例如 example.com',
       'history.remove': '删除这条记录',
-      'follow.label': '跟随',
       'follow.toggle': '页面跟随：让 Agent 接管整个面板，画面自动切到它正在操作的标签页',
       'follow.off': '正在跟随 Agent：面板已锁定',
       'follow.exit': '退出跟随',
@@ -145,6 +145,7 @@
       'action.reload': 'Reload page',
       'action.open': 'Open',
       'action.reconnect': 'Reconnect the picture',
+      'action.external': 'Open in system browser',
       'tab.new': 'New page',
       'tab.close': 'Close this page',
       'tab.closeAll': 'Close all tabs',
@@ -161,7 +162,6 @@
       'toast.externalFailed': 'Could not open the default browser',
       'url.placeholder': 'Enter a URL, for example example.com',
       'history.remove': 'Remove this entry',
-      'follow.label': 'Follow',
       'follow.toggle': 'Follow the Agent: it takes the whole panel, and the picture switches to the page it touches',
       'follow.off': 'Following the Agent — the panel is locked',
       'follow.exit': 'Stop following',
@@ -3099,6 +3099,14 @@
           return short === '' || page.url === 'about:blank' ? t('tab.untitled') : short;
         };
 
+        // The page the picture shows, which is the one the toolbar's own
+        // "open in browser" hands over (the tab menu works on the chip the
+        // right-click landed on instead).
+        var activePage =
+          pages.find(function (page) {
+            return page.active === true;
+          }) || null;
+
         // "Running" is Chrome as a whole; the manager keeps one Chrome for every
         // workspace, so stopping here leaves that flag on while this tab has no
         // page left. The panel is up for this workspace only when it has a page:
@@ -4001,19 +4009,23 @@
                   onClick: toggleFollow,
                 },
                 icon('follow', 15),
-                t('follow.label'),
               ),
+              // Same job as the built-in Browser's "open in system browser":
+              // hand the page on screen to the operating system's default
+              // handler, which is the one browser this panel never drives.
               h(
                 'button',
                 {
                   type: 'button',
                   className: 'dvb-btn',
-                  title: t('tab.new'),
-                  'aria-label': t('tab.new'),
-                  disabled: !browserUp || Boolean(busy) || locked,
-                  onClick: openNewPage,
+                  title: t('action.external'),
+                  'aria-label': t('action.external'),
+                  disabled: pageLink(activePage) === '' || Boolean(busy) || locked,
+                  onClick: function () {
+                    openPageExternal(activePage);
+                  },
                 },
-                icon('plus', 16),
+                icon('external', 16),
               ),
               browserUp
                 ? h(

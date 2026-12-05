@@ -53,12 +53,13 @@ dependencies; it talks CDP over the built-in WebSocket).
    *"打开 example.com 看看首页写了什么"*. The Agent calls `browser_open`.
 3. Watch the picture. Click, drag, wheel and type straight into it. The tab strip
    sits above the toolbar; the toolbar below it carries the address box (type a
-   URL and press Enter) plus back / forward / reload / **new page** / stop / and
-   **跟随 / Follow** — the takeover switch described below. A
-   tab strip always shows (even with one page): ＋ adds a page, a chip switches
-   to it, its × closes it (the last page stays) and the strip falls back to the
-   tab on its left — or, when the leftmost page goes, to the one that takes its
-   place.
+   URL and press Enter) plus back / forward / reload / stop / open in system
+   browser / and the icon-only **跟随 / Follow** switch (its takeover behaviour
+   is described below). The toolbar has no new-page button: adding a page is the
+   strip's own job. The tab strip always shows (even with one page): ＋ adds a
+   page, a chip switches to it, its × closes it (the last page stays) and the
+   strip falls back to the tab on its left — or, when the leftmost page goes, to
+   the one that takes its place.
    The whole rounded chip is the hit area — a click anywhere on it (padding,
    icon, title) switches pages, and dragging from anywhere on it reorders the
    strip (the × keeps its own click and close). Right-click a chip for refresh /
@@ -178,7 +179,8 @@ only literal colour in the bundle is the `#fff` fallback after
 
 ### Takeover: the Agent gets the panel
 
-The **跟随 / Follow** button in the toolbar hands the whole panel to the Agent.
+The **跟随 / Follow** icon in the toolbar (icon only — its tooltip says what it
+does) hands the whole panel to the Agent.
 While it is on, a translucent sheet covers the panel — clear in the middle, a
 pale orange-red vignette towards the edges — and takes every pointer event, so
 nothing in the panel can be clicked, typed into or dragged. The Agent's own

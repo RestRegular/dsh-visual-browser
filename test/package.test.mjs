@@ -84,6 +84,11 @@ assert.ok(client.includes('onContextMenu') && client.includes('tab.reference'), 
 assert.ok(client.includes("'tab.copyLink'") && client.includes("'tab.openExternal'"), 'the tab menu copies the link and opens the default browser');
 assert.ok(client.includes("action: 'copy-link'") && client.includes("action: 'open-external'"), 'both new rows reach a handler');
 assert.ok(client.includes('navigator.clipboard') && client.includes("execCommand('copy')"), 'the link copies with a fallback for the Electron shell');
+// The toolbar mirrors the built-in Browser's external-open button instead of
+// carrying a second new-page button, and Follow is icon-only there.
+assert.ok(client.includes("t('action.external')"), 'the toolbar hands the active page to the system browser');
+assert.ok(!/key: 'tools'[\s\S]{0,1400}?onClick: openNewPage/.test(client), 'the toolbar dropped its own new-page button');
+assert.ok(!/icon\('follow', 15\),\s*t\('follow\.label'\)/.test(client), 'the Follow switch renders its icon without a text label');
 assert.match(await readFile(join(root, 'lib/routes.js'), 'utf8'), /openInDefaultBrowser/, 'the host hands the URL to the OS default browser');
 assert.ok(!client.includes('window.open('), 'opening the user browser never reuses the DSH window');
 assert.ok(client.includes('insertComposerText'), 'a tab can be referenced into the chat composer');
