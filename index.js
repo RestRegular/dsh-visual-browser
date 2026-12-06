@@ -1,7 +1,7 @@
 /**
  * dsh-visual-browser — Host half.
  *
- * Owns one Chrome process, the five browser tools the Agent drives, and the
+ * Owns one Chrome process, the six browser tools the Agent drives, and the
  * same-origin API the panel reads. The panel itself is `client.js`.
  */
 

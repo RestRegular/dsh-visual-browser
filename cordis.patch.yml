@@ -14,6 +14,9 @@
       name: '@restregular/dsh-visual-browser'
       config:
         headless: true
+        # Reveal the Visual Browser pane when a page appears. Set false to keep
+        # the right Sidebar exactly as the user left it.
+        autoOpenSidebar: true
         viewport:
           width: 1280
           height: 800

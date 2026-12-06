@@ -5,10 +5,20 @@ A DeepSeek Harness plugin that gives the Agent a **real Chrome** and gives you a
 - The Agent never reads the DOM. It reads a numbered list of *visible interactive
   elements* plus a short text excerpt — a few hundred tokens per page instead of a
   full DOM snapshot.
+- **The tab strip travels with every answer.** Each page-returning tool result
+  ends with the workspace's tabs (`*p9 "DeepSeek Harness" | p4 "GitHub"`), the
+  ids the model may pass as `page`, and a reminder that
+  `browser_act action="close"` shuts Chrome down when the task is over. One
+  more tab means one more line, never a stale system prompt.
+- **The pane opens itself.** When Chrome gets a page — the Agent's first
+  `browser_open`, a link that opens a tab, a page calling `window.open` — the
+  right Sidebar reveals the Visual Browser even if the column was folded. Turn
+  it off with `autoOpenSidebar: false`.
 - **One tab strip per workspace.** Sessions in the same workspace share the
   strip and the Follow flag; another workspace's pages are invisible (and
-  unaddressable) from here. `browser_open` puts a URL in a new tab of the
-  calling workspace.
+  unaddressable) from here. `browser_open` opens a URL in the calling
+  workspace, reusing the active tab unless `new_tab: true` asks for another —
+  so a run of lookups no longer leaves a pile of tabs behind.
 - The tab streams Chrome's own screencast (CDP `Page.startScreencast`) as a
   length-prefixed JPEG stream, decoded off the main thread onto a canvas. No
   screenshot polling, no per-frame request, no re-render of the panel per frame.
@@ -170,12 +180,29 @@ only literal colour in the bundle is the `#fff` fallback after
 
 | Tool | Purpose |
 | --- | --- |
-| `browser_open` | Open a URL in a new tab of the current workspace (launches Chrome on first use) and return the numbered view. A fresh workspace's blank tab is reused for its first open. |
-| `browser_see` | Fresh numbered view of the current page. |
-| `browser_act` | `click` / `upload` / `drag` / `type` / `key` / `hover` / `scroll` / `select` / `back` / `forward` / `reload` / `wait` / `close`, then return the new view **and, by default, a picture of the result in the same answer** — the old “click, screenshot, read_image” is one call. `screenshot: false` skips the picture, `read: false` only saves it, `delay_ms` waits before the shot. |
-| `browser_text` | Read text of the page or of one element (a link also returns its `href`). |
+| `browser_open` | Open a URL in the current workspace (launches Chrome on first use) and return the numbered view. Reuses the active tab by default; `new_tab: true` keeps the old page alive in its own tab. A fresh workspace's blank tab is reused for its first open. |
+| `browser_see` | Fresh numbered view of the current page, or of `page` (an id from the TABS line). |
+| `browser_act` | `click` / `upload` / `drag` / `type` / `key` / `hover` / `scroll` / `select` / `back` / `forward` / `reload` / `switch` / `wait` / `close`, then return the new view **and, by default, a picture of the result in the same answer** — the old “click, screenshot, read_image” is one call. `switch` with `page` brings that tab to the front; `close` with `page` closes that one tab; `close` without it shuts Chrome down. `screenshot: false` skips the picture, `read: false` only saves it, `delay_ms` waits before the shot. |
+| `browser_text` | Read text of the page or of one element (a link also returns its `href`), optionally a background tab via `page`. |
 | `browser_screenshot` | Capture a picture and hand it to the model in the same answer (`read: false` returns only the saved path). |
 | `browser_cdp` | One raw CDP command (`method`, `params`, optional `page`) for what the numbered view cannot express — `Runtime.evaluate`, `Network.*`, `Emulation.*`. Routing it through the manager keeps the panel, the action log and the takeover mode on the same page. |
+
+### Tabs in the model's answer
+
+Every tool that returns a page — `browser_open`, `browser_see`, `browser_act`,
+`browser_text`, `browser_screenshot` — appends the calling workspace's strip:
+
+```
+TABS (3): *p9 "DeepSeek Harness" | p4 "GitHub" | p2 "Example Domain"
+TABS: page="<id>" targets that tab (browser_act action="switch" shows it); action="close" shuts Chrome down when you are done.
+```
+
+`*` marks the active page; at most six tabs are printed, then `(+N more)`. The
+ids are the same ones the panel's tab strip shows and the same `[browser-page>p4]`
+chip the composer inserts, so a message can name a tab exactly. The line is
+generated per call from the live strip — this is deliberately not a schema
+enum: tool schemas are fixed when the plugin loads, while the tabs change on
+every click, so a static enum would be stale before the next turn.
 
 ### Takeover: the Agent gets the panel
 
@@ -272,6 +299,7 @@ Row config (in the profile's `cordis.patch.yml`, override by row id
     streamQuality: 60         # JPEG quality of the live screencast
     allowUserControl: true    # allow clicks/typing from the panel
     reuseExisting: true       # adopt a Chrome that already owns the profile
+    autoOpenSidebar: true     # reveal the pane when a page/tab appears
     actionTimeoutMs: 12000
     navigationTimeoutMs: 30000
 ```
@@ -281,7 +309,7 @@ Row config (in the profile's `cordis.patch.yml`, override by row id
 - **Host** (`index.js`, `lib/`): launches Chrome with
   `--remote-debugging-port=0 --user-data-dir=<profile>`, parses the DevTools
   endpoint from stderr, attaches one flattened CDP session, and exposes:
-  - five tools through the `tools` service (registration is effect-scoped),
+  - six tools through the `tools` service (registration is effect-scoped),
   - a same-origin prefix route `/visual-browser/api`:
     | Route | Purpose |
     | --- | --- |

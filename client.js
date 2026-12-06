@@ -4527,6 +4527,126 @@
       }
 
       // -------------------------------------------------------------------
+      // Sidebar auto-open
+      // -------------------------------------------------------------------
+
+      /**
+       * Reveal our tab whenever a page appears, even while the pane is closed.
+       *
+       * The watcher lives for the on-screen Session, not for the mounted pane,
+       * so it still runs after the user folds the column. The host's /events
+       * stream first sends the current strip and then one `tab` cue per new
+       * page, so a browser that was closed when the watcher connected is still
+       * picked up. `autoOpenSidebar: false` in the host config suppresses it.
+       */
+      function startSidebarAutoOpen(service) {
+        if (!service || typeof service.openTab !== 'function') return null;
+        var mounted = service.mounted;
+        if (!mounted || typeof mounted.subscribe !== 'function' || typeof mounted.getSnapshot !== 'function') return null;
+        if (typeof fetch !== 'function' || typeof AbortController !== 'function') return null;
+        var watcher = { session: '', controller: null, timer: 0, closed: false, epoch: 0 };
+
+        var openPanel = function () {
+          try {
+            service.openTab(KIND, {});
+          } catch (error) {
+            // The store for the on-screen Session may not be minted yet; the
+            // next cue (or the next page) tries again.
+          }
+        };
+
+        var handleCue = function (cue) {
+          if (!cue) return;
+          if (cue.type === 'tab' && cue.phase === 'open') {
+            openPanel();
+            return;
+          }
+          if (cue.type !== 'tabs' || cue.autoOpen === false) return;
+          if (Array.isArray(cue.pages) && cue.pages.length > 0) openPanel();
+        };
+
+        var cancelStream = function () {
+          if (watcher.timer !== 0) {
+            window.clearTimeout(watcher.timer);
+            watcher.timer = 0;
+          }
+          if (watcher.controller !== null) {
+            try {
+              watcher.controller.abort();
+            } catch (error) {
+              /* already gone */
+            }
+            watcher.controller = null;
+          }
+        };
+
+        var connect = function () {
+          if (watcher.closed || watcher.session === '') return;
+          var epoch = watcher.epoch;
+          var controller = new AbortController();
+          watcher.controller = controller;
+          fetch(API + '/events?session=' + encodeURIComponent(watcher.session), {
+            signal: controller.signal,
+            cache: 'no-store',
+          })
+            .then(function (response) {
+              if (!response.ok || !response.body) throw new Error('no event stream');
+              var reader = response.body.getReader();
+              var decoder = new TextDecoder();
+              var buffer = '';
+              var pump = function () {
+                return reader.read().then(function (step) {
+                  if (watcher.closed) return undefined;
+                  if (step.done) throw new Error('event stream ended');
+                  buffer += decoder.decode(step.value, { stream: true });
+                  var index;
+                  while ((index = buffer.indexOf('\n')) >= 0) {
+                    var line = buffer.slice(0, index);
+                    buffer = buffer.slice(index + 1);
+                    if (line === '') continue;
+                    try {
+                      handleCue(JSON.parse(line));
+                    } catch (error) {
+                      /* a malformed cue is not worth tearing the stream down */
+                    }
+                  }
+                  return pump();
+                });
+              };
+              return pump();
+            })
+            .catch(function () {
+              // A stream cancelled because the Session changed must not open a
+              // second stream for the arriving one.
+              if (watcher.closed || epoch !== watcher.epoch) return;
+              watcher.timer = window.setTimeout(connect, 3000);
+            });
+        };
+
+        var sync = function () {
+          var id = mounted.getSnapshot();
+          var next = typeof id === 'string' ? id : '';
+          if (next === watcher.session) return;
+          watcher.session = next;
+          watcher.epoch += 1;
+          cancelStream();
+          if (next !== '') connect();
+        };
+
+        var unsubscribe = mounted.subscribe(sync);
+        sync();
+        return function () {
+          watcher.closed = true;
+          try {
+            unsubscribe();
+          } catch (error) {
+            /* already released */
+          }
+          cancelStream();
+        };
+      }
+
+      // -------------------------------------------------------------------
       // Module
       // -------------------------------------------------------------------
 
@@ -4560,10 +4680,12 @@
             if (!service || typeof service.openTab !== 'function') return;
             var open = service.openTab.bind(service);
             sidebarRightOpen = open;
+            var stopAutoOpen = startSidebarAutoOpen(service);
             scope.effect(
               function () {
                 return function () {
                   if (sidebarRightOpen === open) sidebarRightOpen = null;
+                  if (typeof stopAutoOpen === 'function') stopAutoOpen();
                 };
               },
               'dsh-visual-browser: sidebar controller handle',

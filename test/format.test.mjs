@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { formatSnapshot, describeAction, scrollProgress, wellFormedText, clipEnd } from '../lib/format.js';
+import { formatSnapshot, formatTabs, describeAction, scrollProgress, wellFormedText, clipEnd } from '../lib/format.js';
 
 const snapshot = {
   url: 'https://demo.test/login',
@@ -58,6 +58,25 @@ assert.equal(describeAction(null), '');
 // Scroll progress
 assert.equal(scrollProgress(snapshot), Math.round((400 / (2400 - 800)) * 100));
 assert.equal(scrollProgress({ scrollY: 0, docHeight: 700, viewport: { height: 800 } }), 0);
+
+// The tab strip the tools print: ids, active mark, and the close hint.
+const strip = [
+  { id: 'p2', url: 'https://example.com/', title: 'Example Domain', active: false },
+  { id: 'p9', url: 'http://127.0.0.1:3090/', title: 'DeepSeek Harness', active: true },
+];
+const tabsLine = formatTabs(strip);
+assert.equal(tabsLine.split('\n')[0], 'TABS (2): p2 "Example Domain" | *p9 "DeepSeek Harness"');
+assert.ok(tabsLine.includes('action="close"'), 'the close hint travels with the strip');
+assert.ok(formatTabs([]).startsWith('TABS: none open'));
+assert.equal(formatTabs(null), formatTabs([]));
+assert.ok(formatTabs([{ id: 'p1', url: 'https://a.test/x', title: '' }]).includes('"a.test"'), 'falls back to the host');
+assert.ok(formatTabs([{ id: 'p1', url: 'about:blank', title: '' }]).includes('"about:blank"'));
+const manyTabs = formatTabs(
+  Array.from({ length: 9 }, (_value, index) => ({ id: `p${index}`, url: 'https://x.test/', title: `T${index}` })),
+  { maxTabs: 3 },
+);
+assert.ok(manyTabs.includes('(+6 more)'));
+assert.ok(!formatTabs([{ id: '', title: 'x' }]).includes('TABS (1)'), 'rows without an id are not addressable');
 
 // Truncation and the model boundary: half an emoji can never leave the plugin.
 // It cannot be encoded as UTF-8, so the provider rejects the whole request.
