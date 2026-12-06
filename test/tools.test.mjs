@@ -27,10 +27,20 @@ const SNAPSHOT = {
 };
 
 function makeManager(overrides = {}) {
-  const calls = { act: [], shots: [], cdp: [] };
+  const calls = { act: [], shots: [], cdp: [], open: [] };
   const manager = {
     calls,
     config: { maxElements: 30 },
+    tabs() {
+      return [{ id: 'p1', url: 'https://demo.test/next', title: 'Next', active: true }];
+    },
+    async open(url, options) {
+      calls.open.push({ url, options });
+      return SNAPSHOT;
+    },
+    async snapshot() {
+      return SNAPSHOT;
+    },
     async act(input, options) {
       calls.act.push({ input, options });
       return { summary: 'click [1] “Next”', snapshot: SNAPSHOT };
@@ -100,6 +110,7 @@ function tool(tools, name) {
   assert.ok(value.text.startsWith('OK: click [1]'), 'the summary comes first');
   assert.ok(/URL: https:\/\/demo\.test\/next/.test(value.text), 'the numbered view is still there');
   assert.ok(/PICTURE: JPEG 4 KiB saved to/.test(value.text));
+  assert.ok(/\nTABS \(1\): \*p1 "Next"/.test(value.text), 'the answer names the workspace tabs');
   assert.equal(value.image.attachmentId, 'att-1');
   assert.equal(value.image.mediaType, 'image/jpeg');
   assert.equal(ctx.saved.length, 1, 'the picture went through the attachment service');
@@ -216,6 +227,31 @@ function tool(tools, name) {
     () => tool(tools, 'browser_act').execute({ action: 'click', ref: 1 }, exec),
     /The browser is not running/,
   );
+}
+
+// Opening reuses the active tab unless the model asks for a new one.
+{
+  const manager = makeManager();
+  const tools = browserTools(manager, makeCtx());
+  const open = tool(tools, 'browser_open');
+
+  const first = await open.execute({ url: 'demo.test/one' }, exec);
+  assert.equal(manager.calls.open[0].options.newTab, false, 'the default reuses the active tab');
+  assert.ok(first.includes('TABS (1): *p1 "Next"'), 'the open answer carries the strip');
+
+  await open.execute({ url: 'demo.test/two', new_tab: true }, exec);
+  assert.equal(manager.calls.open[1].options.newTab, true, 'new_tab still opens a separate tab');
+
+  await open.execute({ url: 'demo.test/three' }, exec);
+  assert.equal(manager.calls.open[2].options.newTab, false);
+}
+
+// A tab the model cannot address is not printed as if it could be.
+{
+  const manager = makeManager({ tabs: () => [] });
+  const tools = browserTools(manager, makeCtx());
+  const text = await tool(tools, 'browser_see').execute({}, exec);
+  assert.ok(text.includes('TABS: none open'), 'an empty strip is stated plainly');
 }
 
 console.log('tools.test.mjs ok');

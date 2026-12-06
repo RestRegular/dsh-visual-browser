@@ -64,7 +64,16 @@ function makeManager({ running = true } = {}) {
     calls: {},
     running,
     state() {
-      return { running, url: 'https://demo.test/', startedAt: 12, actionSeq: 3, follow: this.follow === true, actions: [] };
+      return {
+        running,
+        url: 'https://demo.test/',
+        startedAt: 12,
+        actionSeq: 3,
+        follow: this.follow === true,
+        actions: [],
+        pages: [],
+        autoOpenSidebar: true,
+      };
     },
     framesListener: null,
     subscribeFrames(scope, listener) {
@@ -228,6 +237,8 @@ async function request(manager, method, path, body, options) {
   assert.match(res.headers['cache-control'], /no-transform/, 'the host gzip middleware must not buffer cues');
   assert.equal(res.flushed, true);
   assert.equal(manager.calls.activitySubscribed, 1);
+  assert.match(res.body, /"type":"tabs"/, 'the stream opens with the current strip');
+  assert.match(res.body, /"autoOpen":true/);
 
   manager.activityListener({ type: 'activity', phase: 'start', kind: 'click', x: 40, y: 60 });
   assert.match(res.body, /"phase":"start"/);
