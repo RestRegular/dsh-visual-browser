@@ -103,6 +103,15 @@ assert.ok(client.includes("id: CHIP_SOURCE") && client.includes('serialize: func
 assert.ok(client.includes('conversation.user.text.node') && client.includes('PAGE_REFERENCE_RULE'), 'sent text parses page references into bubbles');
 assert.ok(client.includes('data-composer-chip="browser-page"'), 'the composer chip is styled as the browser bubble');
 assert.ok(client.includes('--dvb-page-chip-icon'), 'the bubble draws a browser line icon');
+// The left sidebar's foot carries one management entry for the whole app.
+assert.ok(client.includes("'sidebar.footer.action'"), 'the overview entry sits in the sidebar foot');
+assert.ok(client.includes('bindOverviewDeps'), 'its stores are captured through inject callbacks, not sampled in apply');
+assert.ok(client.includes("requestJson('/overview'"), 'the entry reads one aggregate payload, not every scope state');
+assert.ok(client.includes("className: 'dvb-mgr'") && client.includes('ReactDOM.createPortal'), 'the overview list escapes the sidebar rail as a portal');
+assert.ok(client.includes("body: { action: 'close-all' }"), 'the list can close a whole workspace from one place');
+assert.match(await readFile(join(root, 'lib/routes.js'), 'utf8'), /route === '\/overview'/, 'the host answers the aggregate read');
+assert.match(await readFile(join(root, 'lib/browser.js'), 'utf8'), /^ {2}overview\(\)/m, 'the manager can summarise every scope at once');
+assert.match(await readFile(join(root, 'lib/browser.js'), 'utf8'), /#trimActions/, 'the operation log is bounded per workspace, not globally');
 assert.ok(client.includes('span[title]'), 'the composer chip is styled through its label-bearing span');
 assert.ok(client.includes('drag.startLeft + (releaseX - drag.startClientX)'), 'the drop settle starts from the synchronous pointer position');
 assert.ok(client.includes("node.style.transition = 'none'"), 'drag preview transforms are cancelled before the settle is measured');

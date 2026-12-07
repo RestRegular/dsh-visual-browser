@@ -66,6 +66,23 @@ function makeManager({ running = true } = {}) {
     state() {
       return { running, url: 'https://demo.test/', startedAt: 12, actionSeq: 3, follow: this.follow === true, actions: [] };
     },
+    overview() {
+      this.calls.overview = true;
+      return {
+        running,
+        totalPages: 2,
+        scopes: [
+          {
+            scope: 'workspace:w1',
+            sessionId: 's1',
+            pages: [
+              { id: 'p1', url: 'https://demo.test/', title: 'Demo', sessionId: 's1', active: true },
+              { id: 'p2', url: 'https://demo.test/two', title: 'Two', sessionId: 's1', active: false },
+            ],
+          },
+        ],
+      };
+    },
     framesListener: null,
     subscribeFrames(scope, listener) {
       if (typeof scope === 'function') {
@@ -175,6 +192,18 @@ async function request(manager, method, path, body, options) {
   assert.equal(res.headers['content-type'], 'application/json; charset=utf-8');
   assert.equal(res.json.ok, true);
   assert.equal(res.json.state.startedAt, 12);
+}
+
+// the sidebar overview: every scope's pages in one payload, no per-scope poll
+{
+  const manager = makeManager();
+  const res = await request(manager, 'GET', '/overview');
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.ok, true);
+  assert.equal(manager.calls.overview, true, 'the aggregate read answers the request');
+  assert.equal(res.json.overview.totalPages, 2);
+  assert.equal(res.json.overview.scopes[0].scope, 'workspace:w1');
+  assert.equal(res.json.overview.scopes[0].pages[1].id, 'p2');
 }
 
 // live picture stream: binary framing, then frames pushed through subscribeFrames

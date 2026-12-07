@@ -166,6 +166,27 @@ hover and focus, so light and dark (and theme switches) need no extra rules. The
 only literal colour in the bundle is the `#fff` fallback after
 `--dsw-alias-label-primary-foreground`.
 
+### The browser overview in the sidebar foot
+
+The left sidebar's foot carries one entry — a browser icon plus a count — that
+answers “which workspace and which session has which pages open” for the whole
+app at once. It sits in the `sidebar.footer.action` slot, so it is the same
+button whether the sidebar is expanded (a full row with the page count) or
+collapsed (a 28 px square with a dot badge).
+
+Opening it lists every workspace that currently holds pages, each with the
+Session those pages belong to (a workspace title when the scope is a workspace,
+a Session title otherwise), and one row per page with its title and host. A row
+switches the app to that Session and brings the browser tab forward; the row's
+close button closes that one page, and the group's trash button closes every
+page in that workspace. Both go through the ordinary page routes, so the host
+closes real Chrome targets — the list never claims a page is open when it is
+not.
+
+The list is fed by one aggregate read (`GET /overview`) rather than by polling
+each scope's full state: a single small JSON round trip covers every workspace,
+and it only polls quickly while the list is open.
+
 ## Tools the Agent gets
 
 | Tool | Purpose |
@@ -286,6 +307,7 @@ Row config (in the profile's `cordis.patch.yml`, override by row id
     | Route | Purpose |
     | --- | --- |
     | `GET /state` | Status, viewport, tabs and the page console (tiny JSON poll). |
+    | `GET /overview` | Every scope that holds pages, in one payload (the sidebar foot list). |
     | `GET /stream` | One long response of `[len][seq][jpeg]` frames. |
     | `POST /input` | A batch of pointer / wheel / key / text events. |
     | `POST /page` | new / select / close / reload / close-all / move one page. |
@@ -304,6 +326,10 @@ Row config (in the profile's `cordis.patch.yml`, override by row id
   filters interactive elements to the viewport, assigns `data-dsh-vb-ref`
   numbers, and returns structured JSON. Nothing else about the DOM leaves the
   page.
+- **One browser, many pages**: the manager owns a single Chrome process and
+  every page is one CDP page target in it — a tab, not a browser. That is why
+  ten pages cost one process, and why a workspace's strip can be closed without
+  shutting Chrome down.
 - **Survives a host restart**: Chrome writes `DevToolsActivePort` into its
   profile, so a restarted host (or one whose previous host crashed with Chrome
   still alive) attaches to that browser instead of failing on the profile lock.
@@ -329,6 +355,8 @@ Chrome is killed with its process tree when the plugin unloads.
 - Requests time out and the panel always retries, so a connection that a sleep
   or a host restart black-holed recovers on its own instead of needing a page
   refresh.
+- The operation log is bounded per workspace (80 rows each), so one busy
+  workspace cannot evict another's rows from a shared ring.
 - Headless mode is the default. Some sites behave differently headless; set
   `headless: false` when a site insists on a window.
 
