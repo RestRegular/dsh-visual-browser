@@ -202,6 +202,19 @@ action is in flight, so a list an action just refreshed is never overwritten by
 a request that was sent before it, and a read that times out reads as a timeout
 instead of the `AbortSignal` message the fetch rejects with.
 
+A browser that is opened and closed again leaves nothing on this page. Two
+separate defects used to break that promise, both of them about the tab Chrome
+starts with: the launch created its blank tab in the unnamed `default` scope
+instead of the workspace that asked for the browser, and that leftover tab then
+kept the process alive after the workspace was closed — so the page still listed
+one card of one `新页面`, with the pill reading 运行中, for a browser the user
+had already closed. The launch now hands its startup tab to the requesting
+scope, closing a scope tears Chrome down when only untouched blank tabs are
+left, and the process-exit handler drops the tab mirrors instead of keeping
+pages that no longer exist. A group in the unnamed scope is labelled for what it
+is (`未归工作区的页面` / "Pages outside a workspace") rather than `未知会话`,
+which read like a broken label.
+
 ## Tools the Agent gets
 
 | Tool | Purpose |
@@ -422,6 +435,9 @@ version (that is what 0.16.2 did). The bytes are invisible in an editor, so save
 `live-probe.mjs` drives the real browser end to end, `ui-probe.mjs` renders the
 real client bundle in Chrome against the real host API and drives the panel with
 real DOM events, and `build-css.mjs` copies the panel CSS and theme tokens for
-that harness.
+that harness. `verify-phantom-group.mjs` opens a real headless Chrome in a
+throwaway profile, closes it the way the panel's Stop button does and again the
+way Chrome's own window button does, and asserts that the overview lists no
+group and reports the browser as stopped afterwards.
 
 MIT © RestRegular

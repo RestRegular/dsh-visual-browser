@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 
-import { BrowserManager } from '../lib/browser.js';
+import { BrowserManager, hasLivePages, isUntouchedPage } from '../lib/browser.js';
 
 // ---------------------------------------------------------------------------
 // The aggregate read behind the overview page.
@@ -45,5 +45,37 @@ for (const entry of reported.scopes) {
   }
 }
 manager.dispose();
+
+// ---------------------------------------------------------------------------
+// A browser that was opened and then closed must leave nothing behind.
+//
+// The launch hands its scope the blank tab Chrome starts with. Treating that
+// tab as a real page kept the process alive after the workspace was closed, and
+// the overview went on listing "默认 / 未知会话 / 新页面" with the pill still
+// reading 运行中 — a group nobody could jump to and a browser nobody could stop.
+// ---------------------------------------------------------------------------
+
+// The blank tab Chrome opens with is not a page: no title, no URL.
+assert.equal(isUntouchedPage({ url: 'about:blank', title: '' }), true);
+assert.equal(isUntouchedPage({ url: '', title: '' }), true);
+assert.equal(isUntouchedPage({ url: 'about:blank', title: 'Example' }), false, 'a titled page counts even on about:blank');
+assert.equal(isUntouchedPage({ url: 'https://example.test', title: '' }), false);
+assert.equal(isUntouchedPage(null), false, 'a missing page is not a page, but it is not untouched either');
+assert.equal(isUntouchedPage(undefined), false);
+
+// Closing the last real page has to count as "nothing left alive", even when a
+// blank tab is still around.
+assert.equal(hasLivePages([]), false);
+assert.equal(hasLivePages([{ url: 'about:blank', title: '' }]), false, 'a leftover blank tab does not keep the browser alive');
+assert.equal(hasLivePages([{ url: 'about:blank', title: '' }, { url: 'https://a.test', title: 'A' }]), true);
+
+// The overview itself never lists a scope whose only page is that blank tab.
+{
+  const instance = new BrowserManager({ config: { historyFile: null } });
+  const payload = instance.overview();
+  assert.deepEqual(payload.scopes, [], 'a browser that was never launched lists no group');
+  assert.equal(payload.totalPages, 0, 'and no page to count');
+  instance.dispose();
+}
 
 console.log('overview.test.mjs ok');

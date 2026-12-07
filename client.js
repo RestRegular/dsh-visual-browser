@@ -131,6 +131,7 @@
       'ov.workspace': '工作区',
       'ov.session': '会话',
       'ov.default': '默认',
+      'ov.defaultName': '未归工作区的页面',
       'ov.loading': '读取中',
       'ov.timeout': '读取超时，稍后自动重试',
       'ov.running': '运行中',
@@ -248,6 +249,7 @@
       'ov.workspace': 'workspace',
       'ov.session': 'session',
       'ov.default': 'default',
+      'ov.defaultName': 'Pages outside a workspace',
       'ov.loading': 'Reading',
       'ov.timeout': 'The read timed out; retrying shortly',
       'ov.running': 'Running',
@@ -1217,7 +1219,13 @@
 
       /** A group's display name: the Workspace title, else the Session title. */
       function groupLabel(entry) {
-        if (scopeKind(entry.scope) === 'workspace') {
+        var kind = scopeKind(entry.scope);
+        // The unnamed scope has no Workspace and no Session to name it, so it
+        // says what it actually holds instead of "unknown session", which read
+        // like a broken label rather than "the pages that belong to no
+        // workspace".
+        if (kind === 'default') return translateCurrent('ov.defaultName');
+        if (kind === 'workspace') {
           var workspaceId = String(entry.scope).slice(10);
           try {
             var workspaces = overviewDeps.workspaces;
