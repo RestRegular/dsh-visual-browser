@@ -3,12 +3,12 @@ import assert from 'node:assert/strict';
 import { BrowserManager } from '../lib/browser.js';
 
 // ---------------------------------------------------------------------------
-// The aggregate read behind the sidebar foot list.
+// The aggregate read behind the overview page.
 //
-// It has to work before Chrome is ever launched (the entry is on screen from the
-// first paint), it must not include a scope that holds no pages, and its payload
-// must stay small: the client polls it, so the console, the browsing history and
-// the operation log of each scope stay out of it.
+// It has to work before Chrome is ever launched (the page is on screen from
+// the first paint), it must not include a scope that holds no pages, and its
+// payload must stay small: the client polls it, so the console, the browsing
+// history and the operation log of each scope stay out of it.
 // ---------------------------------------------------------------------------
 
 const manager = new BrowserManager({ config: { historyFile: null } });

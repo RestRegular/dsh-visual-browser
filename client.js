@@ -126,17 +126,27 @@
       'kind.user-scroll': '你滚动',
       'kind.user-key': '你按键',
       'kind.user-type': '你输入',
-      'mgr.open': '浏览器总览：哪个工作区、哪个会话开了哪些页面',
-      'mgr.title': '浏览器总览',
-      'mgr.empty': '现在没有任何工作区开着页面。Agent 调用 browser_open 之后，这里会按工作区列出来。',
-      'mgr.total': '页',
-      'mgr.groups': '处',
-      'mgr.jump': '切到这个页面',
-      'mgr.closePage': '关闭这个页面',
-      'mgr.closeAll': '关闭这里的全部页面',
-      'mgr.unknown': '未知会话',
-      'mgr.stopped': '浏览器未运行',
-      'mgr.busy': '处理中…',
+      'ov.panel': '浏览器总览',
+      'ov.subtitle': '每个工作区、每个会话开着哪些页面，一处看全',
+      'ov.workspace': '工作区',
+      'ov.session': '会话',
+      'ov.default': '默认',
+      'ov.loading': '读取中',
+      'ov.timeout': '读取超时，稍后自动重试',
+      'ov.running': '运行中',
+      'ov.starting': '启动中',
+      'ov.stopped': '未运行',
+      'ov.pages': '页',
+      'ov.groups': '处',
+      'ov.jump': '切到这个页面',
+      'ov.closePage': '关闭这个页面',
+      'ov.closeAll': '关闭这里的全部页面',
+      'ov.refresh': '刷新',
+      'ov.unknown': '未知会话',
+      'ov.noSession': '这一处没有可跳转的会话',
+      'ov.empty': '现在没有任何工作区开着页面。Agent 调用 browser_open 之后，这里会按工作区列出来。',
+      'ov.stoppedHint': '浏览器没有在运行，所以没有打开的页面。在右侧「浏览器」面板点开始，或让 Agent 调用 browser_open。',
+      'ov.hint': '点页面名切过去并在右侧打开「浏览器」，行尾的 × 关闭单个页面，组头的垃圾桶关闭这一处全部页面。',
       'busy': '处理中…',
     },
     en: {
@@ -232,17 +242,27 @@
       'kind.user-scroll': 'you scrolled',
       'kind.user-key': 'you pressed',
       'kind.user-type': 'you typed',
-      'mgr.open': 'Browsers: which workspace and session has which pages open',
-      'mgr.title': 'Browsers',
-      'mgr.empty': 'No workspace has a page open. Once the Agent calls browser_open, every workspace shows up here.',
-      'mgr.total': 'pages',
-      'mgr.groups': 'places',
-      'mgr.jump': 'Switch to this page',
-      'mgr.closePage': 'Close this page',
-      'mgr.closeAll': 'Close every page here',
-      'mgr.unknown': 'Unknown session',
-      'mgr.stopped': 'The browser is not running',
-      'mgr.busy': 'Working…',
+      'ov.panel': 'Browser overview',
+      'ov.subtitle': 'Which workspace and which session has which pages open, all in one place',
+      'ov.workspace': 'workspace',
+      'ov.session': 'session',
+      'ov.default': 'default',
+      'ov.loading': 'Reading',
+      'ov.timeout': 'The read timed out; retrying shortly',
+      'ov.running': 'Running',
+      'ov.starting': 'Starting',
+      'ov.stopped': 'Stopped',
+      'ov.pages': 'pages',
+      'ov.groups': 'places',
+      'ov.jump': 'Switch to this page',
+      'ov.closePage': 'Close this page',
+      'ov.closeAll': 'Close every page here',
+      'ov.refresh': 'Refresh',
+      'ov.unknown': 'Unknown session',
+      'ov.noSession': 'This place has no session to switch to',
+      'ov.empty': 'No workspace has a page open. Once the Agent calls browser_open, every workspace shows up here.',
+      'ov.stoppedHint': 'The browser is not running, so no page is open. Start it in the right Sidebar Browser panel, or let the Agent call browser_open.',
+      'ov.hint': 'A page name switches to it and opens the Browser on the right; the × at a row end closes one page, the bin at a group header closes every page there.',
       'busy': 'Working…',
     },
   };
@@ -437,44 +457,50 @@
     '[data-composer-chip="browser-page"] span[title] > span:first-child{display:none}',
     '[data-composer-chip="browser-page"] span[title]::before{content:"";flex:none;width:13px;height:13px;background:var(--dsw-alias-label-secondary);-webkit-mask:var(--dvb-page-chip-icon) center/contain no-repeat;mask:var(--dvb-page-chip-icon) center/contain no-repeat}',
     '[data-composer-chip="browser-page"] span[title] > span:last-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-variant-numeric:tabular-nums}',
-    // ---- sidebar foot: browser overview ---------------------------------
-    // The trigger sits in `sidebar.footer.action`, above Settings. The rail is
-    // 28px tall per row, so the button is a 28px square and the badge is a dot.
-    '.dvb-mgr-btn{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:6px;height:28px;min-width:28px;padding:0;border:0;border-radius:var(--dsw-radius-sm,7px);background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;cursor:pointer}',
-    '.dvb-mgr-btn:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
-    '.dvb-mgr-btn:focus-visible{outline:var(--dsw-focus-ring-width,2px) solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:-2px}',
-    '.dvb-mgr-btn[data-open="true"]{background:var(--dsw-alias-interactive-bg-active,var(--dsw-alias-interactive-bg-hover));color:var(--dsw-alias-label-primary)}',
-    '.dvb-mgr-btn[data-wide="true"]{width:100%;justify-content:flex-start;padding:0 8px}',
-    '.dvb-mgr-label{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left}',
-    '.dvb-mgr-count{flex:none;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:var(--dsw-alias-state-business-tertiary,var(--dsw-alias-bg-layer-1));color:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary));font-size:10px;line-height:16px;text-align:center;font-variant-numeric:tabular-nums}',
-    '.dvb-mgr-btn[data-wide="false"] .dvb-mgr-count{position:absolute;top:2px;right:2px;min-width:0;width:6px;height:6px;padding:0;border-radius:50%;font-size:0;line-height:0;background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))}',
-    '.dvb-mgr{position:fixed;z-index:2147483000;display:flex;flex-direction:column;width:340px;max-width:calc(100vw - 24px);max-height:min(62vh,520px);box-sizing:border-box;border:1px solid var(--dsw-alias-border-l2);border-radius:12px;background:var(--dsw-specific-menu,var(--dsw-alias-bg-overlay));color:var(--dsw-alias-label-primary);box-shadow:0 14px 38px rgba(0,0,0,.28);backdrop-filter:var(--dsw-menu-backdrop-filter,blur(18px) saturate(160%));-webkit-backdrop-filter:var(--dsw-menu-backdrop-filter,blur(18px) saturate(160%));font-size:12px;overflow:hidden;animation:dvb-menu-in .12s ease-out}',
-    '.dvb-mgr-head{flex:none;display:flex;align-items:center;gap:8px;padding:10px 12px 8px;border-bottom:1px solid var(--dsw-alias-border-l3)}',
-    '.dvb-mgr-title{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600}',
-    '.dvb-mgr-sum{flex:none;color:var(--dsw-alias-label-tertiary);font-size:10.5px;font-variant-numeric:tabular-nums}',
-    '.dvb-mgr-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}',
-    '.dvb-mgr-x:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
-    '.dvb-mgr-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 6px 8px;scrollbar-width:thin}',
-    '.dvb-mgr-empty{padding:16px 12px;color:var(--dsw-alias-label-tertiary);font-size:11.5px;line-height:1.55}',
-    '.dvb-mgr-group{margin-top:6px}',
-    '.dvb-mgr-group-head{display:flex;align-items:center;gap:6px;padding:4px 6px;color:var(--dsw-alias-label-secondary);font-size:11px;font-weight:600}',
-    '.dvb-mgr-group-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
-    '.dvb-mgr-group-sub{flex:none;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-weight:400;font-size:10.5px}',
-    '.dvb-mgr-group-n{flex:none;color:var(--dsw-alias-label-tertiary);font-weight:400;font-variant-numeric:tabular-nums}',
-    '.dvb-mgr-kill{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;opacity:0}',
-    '.dvb-mgr-group-head:hover .dvb-mgr-kill,.dvb-mgr-kill:focus-visible{opacity:1}',
-    '.dvb-mgr-kill:hover{background:color-mix(in srgb,var(--dsw-alias-state-error-primary) 14%,transparent);color:var(--dsw-alias-state-error-primary)}',
-    '.dvb-mgr-row{display:flex;align-items:center;gap:7px;width:100%;box-sizing:border-box;padding:0 6px 0 8px;height:28px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:11.5px;text-align:left;cursor:pointer}',
-    '.dvb-mgr-row:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
-    '.dvb-mgr-row[data-current="true"]{color:var(--dsw-alias-label-primary)}',
-    '.dvb-mgr-dot{flex:none;width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-border-l3)}',
-    '.dvb-mgr-row[data-current="true"] .dvb-mgr-dot{background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))}',
-    '.dvb-mgr-page{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:transparent;color:inherit;font:inherit;text-align:left;padding:0;cursor:pointer}',
-    '.dvb-mgr-host{flex:none;max-width:38%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:10.5px}',
-    '.dvb-mgr-row-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;padding:0;border:0;border-radius:4px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;opacity:0}',
-    '.dvb-mgr-row:hover .dvb-mgr-row-x,.dvb-mgr-row-x:focus-visible{opacity:1}',
-    '.dvb-mgr-row-x:hover{background:var(--dsw-alias-interactive-bg-active,var(--dsw-alias-interactive-bg-hover));color:var(--dsw-alias-state-error-primary)}',
-    '.dvb-mgr-foot{flex:none;display:flex;align-items:center;gap:6px;padding:7px 12px;border-top:1px solid var(--dsw-alias-border-l3);color:var(--dsw-alias-label-tertiary);font-size:10.5px}',
+    // ---- left sidebar panel: the browser overview page -------------------
+    // A full main-area page, not a popover: the panel row in the left rail is
+    // the entry, the page owns the whole centre column.
+    '.dvb-pg{display:flex;flex-direction:column;flex:1 1 auto;gap:10px;height:100%;min-height:0;box-sizing:border-box;padding:16px 18px 14px;color:var(--dsw-alias-label-primary);font-size:13px}',
+    '.dvb-pg-head{flex:none;display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}',
+    '.dvb-pg-head-main{min-width:0;flex:1 1 auto}',
+    '.dvb-pg-title{font-size:15px;font-weight:600;letter-spacing:.01em}',
+    '.dvb-pg-sub{margin-top:2px;font-size:12px;color:var(--dsw-alias-label-secondary)}',
+    '.dvb-pg-meta{flex:0 0 auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.dvb-pg-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 10px;border-radius:999px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-secondary);font-size:11.5px}',
+    '.dvb-pg-chip::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--dsw-alias-label-tertiary)}',
+    '.dvb-pg-chip[data-state="running"]{color:var(--dsw-alias-label-primary)}',
+    '.dvb-pg-chip[data-state="running"]::before{background:var(--dsw-alias-state-success-primary,var(--dsw-alias-brand-primary))}',
+    '.dvb-pg-chip[data-state="starting"]::before{background:var(--dsw-alias-state-warning-primary,#ff7a45)}',
+    '.dvb-pg-count{color:var(--dsw-alias-label-tertiary);font-size:11.5px;font-variant-numeric:tabular-nums}',
+    '.dvb-pg-btn{appearance:none;cursor:pointer;font:inherit;font-size:12px;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-primary)}',
+    '.dvb-pg-btn:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+    '.dvb-pg-btn:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:2px}',
+    '.dvb-pg-body{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:10px;padding-right:2px;scrollbar-width:thin}',
+    '.dvb-pg-empty{padding:22px 4px;max-width:56ch;color:var(--dsw-alias-label-tertiary);font-size:12.5px;line-height:1.6}',
+    '.dvb-pg-group{border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1);overflow:hidden}',
+    '.dvb-pg-group-head{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid var(--dsw-alias-border-l3);min-width:0}',
+    '.dvb-pg-group-kind{flex:none;padding:1px 6px;border-radius:5px;background:var(--dsw-alias-bg-layer-2);color:var(--dsw-alias-label-tertiary);font-size:10.5px}',
+    '.dvb-pg-group-name{flex:0 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px;font-weight:600}',
+    '.dvb-pg-group-sub{flex:0 1 auto;min-width:0;max-width:40%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:11px}',
+    '.dvb-pg-group-n{flex:none;margin-left:auto;color:var(--dsw-alias-label-tertiary);font-size:11px;font-variant-numeric:tabular-nums}',
+    '.dvb-pg-kill{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}',
+    '.dvb-pg-kill:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-state-error-primary)}',
+    '.dvb-pg-kill:disabled{opacity:.4;cursor:default}',
+    '.dvb-pg-row{display:flex;align-items:center;gap:8px;min-width:0;padding:0 10px;height:30px}',
+    '.dvb-pg-row:hover{background:var(--dsw-alias-interactive-bg-hover)}',
+    '.dvb-pg-dot{flex:none;width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-border-l3)}',
+    '.dvb-pg-row[data-current="true"] .dvb-pg-dot{background:var(--dsw-alias-state-business-primary,var(--dsw-alias-brand-primary))}',
+    '.dvb-pg-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border:0;background:transparent;color:var(--dsw-alias-label-secondary);font:inherit;font-size:12px;text-align:left;padding:0;cursor:pointer}',
+    '.dvb-pg-name:hover:not(:disabled){color:var(--dsw-alias-label-primary);text-decoration:underline}',
+    '.dvb-pg-name:disabled{color:var(--dsw-alias-label-tertiary);cursor:default}',
+    '.dvb-pg-row[data-current="true"] .dvb-pg-name{color:var(--dsw-alias-label-primary)}',
+    '.dvb-pg-host{flex:none;max-width:36%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--dsw-alias-label-tertiary);font-size:11px}',
+    '.dvb-pg-x{flex:none;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;padding:0;border:0;border-radius:5px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer;opacity:0}',
+    '.dvb-pg-row:hover .dvb-pg-x,.dvb-pg-x:focus-visible{opacity:1}',
+    '.dvb-pg-x:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-active,var(--dsw-alias-interactive-bg-hover));color:var(--dsw-alias-state-error-primary)}',
+    '.dvb-pg-x:disabled{opacity:.4;cursor:default}',
+    '.dvb-pg-foot{flex:none;display:flex;align-items:center;gap:6px;min-height:16px;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:1.45}',
+    '.dvb-pg-foot[data-error="true"]{color:var(--dsw-alias-state-error-primary)}',
   ].join('\n');
 
   window.__ModuleLoader__.load({
@@ -595,6 +621,20 @@
         } finally {
           window.clearTimeout(timer);
         }
+      }
+
+      /**
+       * A short, human description of a failed request.
+       *
+       * An aborted fetch rejects with a DOMException whose message names the
+       * AbortSignal, not the problem; the poll would then show browser jargon
+       * in its footer. A timeout reads as a timeout instead.
+       */
+      function describeFailure(reason) {
+        if (reason === undefined || reason === null) return '';
+        var message = typeof reason === 'string' ? reason : String(reason.message || '');
+        if (reason.name === 'AbortError' || /abort/i.test(message)) return translateCurrent('ov.timeout');
+        return message !== '' ? message : String(reason);
       }
 
       function pad(value) {
@@ -939,6 +979,28 @@
        * pin `undefined` for the life of the tab.
        */
       var overviewDeps = { workspaces: null, sessions: null, uiWorkspace: null, sidebarRight: null };
+      /** Listeners waiting for a handle to arrive or leave, so the page re-renders. */
+      var overviewDepListeners = [];
+
+      function notifyOverviewDeps() {
+        var listeners = overviewDepListeners.slice();
+        for (var index = 0; index < listeners.length; index += 1) {
+          try {
+            listeners[index]();
+          } catch (error) {
+            console.warn('[dsh-visual-browser] overview listener failed:', error && error.message ? error.message : error);
+          }
+        }
+      }
+
+      /** Subscribe to handle arrival; returns the unsubscribe. */
+      function subscribeOverviewDeps(listener) {
+        overviewDepListeners.push(listener);
+        return function () {
+          var index = overviewDepListeners.indexOf(listener);
+          if (index >= 0) overviewDepListeners.splice(index, 1);
+        };
+      }
 
       function bindOverviewDeps(ctx) {
         var hold = function (name, key) {
@@ -947,10 +1009,13 @@
               var service = scope.get(name);
               if (service === undefined || service === null) return;
               overviewDeps[key] = service;
+              notifyOverviewDeps();
               scope.effect(
                 function () {
                   return function () {
-                    if (overviewDeps[key] === service) overviewDeps[key] = null;
+                    if (overviewDeps[key] !== service) return;
+                    overviewDeps[key] = null;
+                    notifyOverviewDeps();
                   };
                 },
                 'dsh-visual-browser: overview ' + key,
@@ -1069,7 +1134,7 @@
       }
 
       // -------------------------------------------------------------------
-      // Sidebar foot: the browser overview
+      // Left sidebar panel: the browser overview page
       // -------------------------------------------------------------------
 
       /** Short label for a scope key, so an unlabeled group still reads. */
@@ -1087,362 +1152,426 @@
       }
 
       /**
-       * The browser overview: every workspace that holds pages, the session it
-       * belongs to, and the tabs it has open.
+       * The session a request must name to reach one overview group.
        *
-       * It is fed by one aggregate read (`GET /overview`) instead of polling each
-       * scope's full state, so a window with many workspaces still costs one
-       * small JSON round trip per tick.
+       * The host resolves `?session=` through the Workspace registry: a session
+       * that belongs to a workspace addresses that whole workspace's scope, any
+       * other session addresses its own. An empty id resolves to the *default*
+       * scope instead — a different set of pages — so a group without any
+       * session stays read-only rather than being addressed by guesswork.
        */
-      function createBrowserOverview(ctx) {
-        return function BrowserOverviewEntry(props) {
-          var wide = props !== null && props !== undefined && props.wide === true;
-          var [open, setOpen] = useState(false);
-          var [overview, setOverview] = useState(null);
-          var [spot, setSpot] = useState(null);
-          var [busyKey, setBusyKey] = useState('');
-          var [revision, setRevision] = useState(0);
-          var rootRef = useRef(null);
-          var panelRef = useRef(null);
+      function scopeAddress(entry) {
+        var direct = String(entry.sessionId || '').trim();
+        if (direct !== '') return direct;
+        var fromScope = scopeSessionId(entry.scope);
+        if (fromScope !== '') return fromScope;
+        var pages = Array.isArray(entry.pages) ? entry.pages : [];
+        for (var index = 0; index < pages.length; index += 1) {
+          var id = String(pages[index].sessionId || '').trim();
+          if (id !== '') return id;
+        }
+        return '';
+      }
 
-          // One poll for the whole app: fast while the list is open, slow while
-          // it is closed (the badge still has to be right).
-          useEffect(
-            function () {
-              var cancelled = false;
-              var timer = null;
-              var read = async function () {
-                var delay = open ? 1500 : 12000;
-                try {
-                  var data = await requestJson('/overview', { timeoutMs: POLL_TIMEOUT_MS });
-                  if (cancelled) return;
-                  if (data && data.overview) setOverview(data.overview);
-                } catch {
-                  /* a closed panel keeps its last numbers */
-                }
-                if (cancelled) return;
-                timer = window.setTimeout(read, document.visibilityState === 'hidden' ? 15000 : delay);
-              };
-              read();
-              return function () {
-                cancelled = true;
-                if (timer) window.clearTimeout(timer);
-              };
-            },
-            [open, revision],
-          );
+      /** One page's own address: its session is more precise than the group's. */
+      function pageAddress(entry, page) {
+        var own = String(page && page.sessionId ? page.sessionId : '').trim();
+        return own !== '' ? own : scopeAddress(entry);
+      }
 
-          // Names come from the client's own stores — a workspace title, or the
-          // session's display title — read on every render: the overview poll
-          // already re-renders, so a store subscription would only duplicate it.
-          var label = function (entry) {
-            var kind = scopeKind(entry.scope);
-            var sessionId = entry.sessionId || scopeSessionId(entry.scope);
-            try {
-              if (kind === 'workspace') {
-                var id = String(entry.scope).slice(10);
-                var workspaces = overviewDeps.workspaces;
-                var items = workspaces && workspaces.list ? workspaces.list.getSnapshot().items : [];
-                for (var index = 0; index < items.length; index += 1) {
-                  if (items[index].workspaceId === id) return items[index].title || items[index].path || id;
-                }
-                return id;
+      /** A session's display title, or the short id while the store is cold. */
+      function sessionTitle(sessionId) {
+        var id = String(sessionId || '');
+        if (id === '') return '';
+        try {
+          var sessions = overviewDeps.sessions;
+          var row = sessions && sessions.list ? sessions.list.getSnapshot().byId[id] : undefined;
+          if (row !== undefined) {
+            var title = String(row.displayTitle || row.title || '').trim();
+            if (title !== '') return title;
+          }
+        } catch {
+          /* the store is not up yet */
+        }
+        return id.slice(0, 8);
+      }
+
+      /** A group's display name: the Workspace title, else the Session title. */
+      function groupLabel(entry) {
+        if (scopeKind(entry.scope) === 'workspace') {
+          var workspaceId = String(entry.scope).slice(10);
+          try {
+            var workspaces = overviewDeps.workspaces;
+            var items = workspaces && workspaces.list ? workspaces.list.getSnapshot().items : [];
+            for (var index = 0; index < items.length; index += 1) {
+              if (items[index].workspaceId === workspaceId) {
+                return items[index].title || items[index].path || workspaceId;
               }
-              if (sessionId !== '') {
-                var sessions = overviewDeps.sessions;
-                var row = sessions && sessions.list ? sessions.list.getSnapshot().byId[sessionId] : undefined;
-                if (row !== undefined) {
-                  var title = String(row.displayTitle || row.title || '').trim();
-                  if (title !== '') return title;
-                }
-                return sessionId.slice(0, 8);
-              }
-            } catch {
-              /* a store that is not up yet keeps the key */
             }
-            return translateCurrent('mgr.unknown');
-          };
+          } catch {
+            /* a store that is not up yet keeps the key */
+          }
+          return workspaceId;
+        }
+        var address = scopeAddress(entry);
+        if (address !== '') return sessionTitle(address);
+        return translateCurrent('ov.unknown');
+      }
 
-          /** The session behind a scope, for the group's second line. */
-          var sessionLabel = function (entry) {
-            var sessionId = entry.sessionId || scopeSessionId(entry.scope);
-            if (sessionId === '') return '';
-            try {
-              var sessions = overviewDeps.sessions;
-              var row = sessions && sessions.list ? sessions.list.getSnapshot().byId[sessionId] : undefined;
-              if (row !== undefined) {
-                var title = String(row.displayTitle || row.title || '').trim();
-                if (title !== '') return title;
-              }
-            } catch {
-              /* the store is not up yet */
+      /**
+       * Open our tab in one session once that session's Sidebar-right store is
+       * adopted.
+       *
+       * `openTabIn` silently does nothing before adoption, and the `mounted`
+       * observable fires before React commits the seat that mints the store, so
+       * a single call right after the switch can be dropped. The open is
+       * idempotent (our tab type is not `multiple`, so a second open reveals the
+       * existing tab instead of adding one), which lets the attempt be retried
+       * until the tab inventory actually lists it — no blind timer ladder.
+       */
+      function openTabWhenMounted(sessionId) {
+        var right = overviewDeps.sidebarRight;
+        if (!right || typeof right.openTabIn !== 'function') {
+          console.warn('[dsh-visual-browser] the sidebar-right controller is not available');
+          return;
+        }
+        var hasOurTab = function () {
+          var inventory = right.openTabs;
+          if (!inventory || typeof inventory.getSnapshot !== 'function') return true;
+          var rows = inventory.getSnapshot();
+          if (!Array.isArray(rows)) return true;
+          for (var index = 0; index < rows.length; index += 1) {
+            if (rows[index].sessionId === sessionId && rows[index].kind === KIND) return true;
+          }
+          return false;
+        };
+        var attempts = 0;
+        var timer = null;
+        var stopped = false;
+        var stop = function () {
+          stopped = true;
+          if (timer !== null) window.clearTimeout(timer);
+          timer = null;
+        };
+        var attempt = function () {
+          if (stopped) return;
+          try {
+            right.openTabIn(sessionId, KIND, {});
+          } catch (reason) {
+            console.warn('[dsh-visual-browser] could not open the tab:', reason && reason.message ? reason.message : reason);
+          }
+          attempts += 1;
+          if (hasOurTab() || attempts >= 8) {
+            stop();
+            return;
+          }
+          timer = window.setTimeout(attempt, 150);
+        };
+        var mounted = right.mounted;
+        if (!mounted || typeof mounted.getSnapshot !== 'function' || typeof mounted.subscribe !== 'function') {
+          attempt();
+          return;
+        }
+        if (mounted.getSnapshot() === sessionId) {
+          attempt();
+          return;
+        }
+        var off = mounted.subscribe(function () {
+          if (stopped || mounted.getSnapshot() !== sessionId) return;
+          if (typeof off === 'function') off();
+          attempt();
+        });
+        // A store that is adopted but never becomes the mounted one still
+        // accepts the tab, so the attempt runs once anyway.
+        timer = window.setTimeout(function () {
+          timer = null;
+          if (stopped) return;
+          if (typeof off === 'function') off();
+          attempt();
+        }, 4000);
+      }
+
+      /** Re-render the panel when an injected handle arrives or leaves. */
+      function useOverviewDeps() {
+        var [, bump] = useState(0);
+        useEffect(
+          function () {
+            return subscribeOverviewDeps(function () {
+              bump(function (value) {
+                return value + 1;
+              });
+            });
+          },
+          [],
+        );
+      }
+
+      /** Re-render on a store's own changes, so a rename shows up immediately. */
+      function useObservableVersion(observable) {
+        var [, bump] = useState(0);
+        useEffect(
+          function () {
+            if (!observable || typeof observable.subscribe !== 'function') return undefined;
+            var off = observable.subscribe(function () {
+              bump(function (value) {
+                return value + 1;
+              });
+            });
+            return typeof off === 'function' ? off : undefined;
+          },
+          [observable],
+        );
+      }
+
+      /**
+       * The browser overview page: every workspace that holds pages, the
+       * session it belongs to, and the tabs it has open — one page instead of a
+       * popover, fed by one aggregate read (`GET /overview`).
+       */
+      function BrowserOverviewPage() {
+        var [overview, setOverview] = useState(null);
+        var [error, setError] = useState('');
+        var [busy, setBusy] = useState({});
+
+        useOverviewDeps();
+        useObservableVersion(overviewDeps.workspaces ? overviewDeps.workspaces.list : null);
+        useObservableVersion(overviewDeps.sessions ? overviewDeps.sessions.list : null);
+
+        // Only the newest read may paint, and no poll runs while an action is in
+        // flight: a list an action already refreshed is never overwritten by a
+        // request that was sent before the action finished.
+        var seqRef = useRef(0);
+        var aliveRef = useRef(true);
+        var pendingRef = useRef(0);
+        var load = useCallback(async function () {
+          seqRef.current += 1;
+          var seq = seqRef.current;
+          try {
+            var data = await requestJson('/overview', { timeoutMs: POLL_TIMEOUT_MS });
+            if (!aliveRef.current || seq !== seqRef.current) return;
+            if (data && data.overview) {
+              setOverview(data.overview);
+              setError('');
             }
-            return sessionId.slice(0, 8);
-          };
+          } catch (reason) {
+            if (!aliveRef.current || seq !== seqRef.current) return;
+            setError(describeFailure(reason));
+          }
+        }, []);
 
-          // The popover is a portal anchored above the trigger: the sidebar rail
-          // clips its own children, so a nested panel could never escape it.
-          useLayoutEffect(
-            function () {
-              if (!open) {
-                setSpot(null);
+        useEffect(
+          function () {
+            aliveRef.current = true;
+            var cancelled = false;
+            var timer = null;
+            var tick = function () {
+              // An action owns the list while it runs; the poll resumes right
+              // after it, so the two never race on the same rows.
+              if (pendingRef.current > 0) {
+                timer = window.setTimeout(tick, 500);
                 return;
               }
-              var anchor = rootRef.current;
-              if (anchor === null) return;
-              var rect = anchor.getBoundingClientRect();
-              var width = Math.min(340, window.innerWidth - 24);
-              var left = Math.max(8, Math.min(rect.left, window.innerWidth - width - 8));
-              // Prefer opening upward (the foot sits at the bottom of the rail),
-              // but never past the viewport: the panel is capped by the room it
-              // actually has on the chosen side.
-              var spaceAbove = rect.top - 10;
-              var spaceBelow = window.innerHeight - rect.bottom - 10;
-              var cap = Math.min(520, Math.round(window.innerHeight * 0.62));
-              var upward = spaceAbove >= 200 || spaceAbove >= spaceBelow;
-              var room = Math.max(160, Math.min(cap, upward ? spaceAbove : spaceBelow));
-              if (upward) setSpot({ left: left, bottom: window.innerHeight - rect.top + 6, maxHeight: room });
-              else setSpot({ left: left, top: rect.bottom + 6, maxHeight: room });
-            },
-            [open],
-          );
-
-          useEffect(
-            function () {
-              if (!open) return undefined;
-              var onPointerDown = function (event) {
-                var panel = panelRef.current;
-                var anchor = rootRef.current;
-                if (panel !== null && panel.contains(event.target)) return;
-                if (anchor !== null && anchor.contains(event.target)) return;
-                setOpen(false);
-              };
-              var onKeyDown = function (event) {
-                if (event.key !== 'Escape') return;
-                event.preventDefault();
-                event.stopPropagation();
-                setOpen(false);
-              };
-              window.addEventListener('pointerdown', onPointerDown, true);
-              window.addEventListener('keydown', onKeyDown, true);
-              return function () {
-                window.removeEventListener('pointerdown', onPointerDown, true);
-                window.removeEventListener('keydown', onKeyDown, true);
-              };
-            },
-            [open],
-          );
-
-          /** Reveal the session a scope belongs to, then put our tab in it. */
-          var jump = function (entry) {
-            var sessionId = entry.sessionId || scopeSessionId(entry.scope);
-            if (sessionId === '') return;
-            try {
-              var workspace = overviewDeps.uiWorkspace;
-              if (workspace && typeof workspace.openSession === 'function') workspace.openSession(sessionId);
-            } catch (error) {
-              console.warn('[dsh-visual-browser] could not open the session:', error && error.message ? error.message : error);
-            }
-            // Adoption happens after the main view switches, so the tab open is
-            // retried once instead of being dropped on a store that is not there.
-            var openTabIn = function () {
-              try {
-                var right = overviewDeps.sidebarRight;
-                if (right && typeof right.openTabIn === 'function') right.openTabIn(sessionId, KIND, { replaceTab: true });
-              } catch {
-                /* a session without an adopted store simply keeps its tabs */
-              }
+              void load().then(function () {
+                if (cancelled) return;
+                timer = window.setTimeout(tick, document.visibilityState === 'hidden' ? 15000 : 3000);
+              });
             };
-            window.setTimeout(openTabIn, 120);
-            window.setTimeout(openTabIn, 700);
-            setOpen(false);
-          };
+            tick();
+            var onVisible = function () {
+              if (document.visibilityState === 'visible') void load();
+            };
+            document.addEventListener('visibilitychange', onVisible);
+            return function () {
+              cancelled = true;
+              aliveRef.current = false;
+              if (timer) window.clearTimeout(timer);
+              document.removeEventListener('visibilitychange', onVisible);
+            };
+          },
+          [load],
+        );
 
-          var closePage = function (entry, page) {
-            var sessionId = entry.sessionId || scopeSessionId(entry.scope);
-            var token = entry.scope + '/' + page.id;
-            setBusyKey(token);
-            void requestJson('/page', { method: 'POST', session: sessionId, body: { action: 'close', id: page.id } })
-              .catch(function (error) {
-                console.warn('[dsh-visual-browser] could not close the page:', error && error.message ? error.message : error);
-              })
-              .then(function () {
-                setBusyKey('');
-                // Read the list again at once: the row must disappear now, not
-                // on the next tick of the poll.
-                setRevision(function (value) {
-                  return value + 1;
-                });
-              });
-          };
+        var mark = function (token, on) {
+          pendingRef.current = Math.max(0, pendingRef.current + (on ? 1 : -1));
+          setBusy(function (current) {
+            var next = {};
+            for (var key in current) {
+              if (Object.prototype.hasOwnProperty.call(current, key)) next[key] = current[key];
+            }
+            if (on) next[token] = true;
+            else delete next[token];
+            return next;
+          });
+        };
 
-          var closeAll = function (entry) {
-            var sessionId = entry.sessionId || scopeSessionId(entry.scope);
-            setBusyKey(entry.scope + '/*');
-            void requestJson('/page', { method: 'POST', session: sessionId, body: { action: 'close-all' } })
-              .catch(function (error) {
-                console.warn('[dsh-visual-browser] could not close the pages:', error && error.message ? error.message : error);
-              })
-              .then(function () {
-                setBusyKey('');
-                setRevision(function (value) {
-                  return value + 1;
-                });
-              });
-          };
+        var jump = function (sessionId) {
+          if (sessionId === '') return;
+          try {
+            var workspace = overviewDeps.uiWorkspace;
+            if (workspace && typeof workspace.openSession === 'function') workspace.openSession(sessionId);
+          } catch (reason) {
+            console.warn('[dsh-visual-browser] could not open the session:', reason && reason.message ? reason.message : reason);
+          }
+          openTabWhenMounted(sessionId);
+        };
 
-          var scopes = overview !== null && Array.isArray(overview.scopes) ? overview.scopes : [];
-          var total = overview !== null && typeof overview.totalPages === 'number' ? overview.totalPages : 0;
-
-          var trigger = h(
-            'button',
-            {
-              type: 'button',
-              key: 'trigger',
-              ref: rootRef,
-              className: 'dvb-mgr-btn',
-              'data-wide': wide ? 'true' : 'false',
-              'data-open': open ? 'true' : 'false',
-              title: translateCurrent('mgr.open'),
-              'aria-label': translateCurrent('mgr.open'),
-              'aria-expanded': open ? 'true' : 'false',
-              onClick: function () {
-                setOpen(!open);
-              },
-            },
-            h(BrowserGlyph, { size: 16 }),
-            wide ? h('span', { className: 'dvb-mgr-label' }, translateCurrent('mgr.title')) : null,
-            total > 0 ? h('span', { className: 'dvb-mgr-count' }, String(total)) : null,
-          );
-
-          if (!open || spot === null) return trigger;
-
-          var groups = scopes.map(function (entry) {
-            var rows = entry.pages.map(function (page) {
-              var token = entry.scope + '/' + page.id;
-              var blank = String(page.url || '') === '' || String(page.url || '') === 'about:blank';
-              var name = String(page.title || '').trim();
-              if (name === '') name = blank ? translateCurrent('tab.untitled') : String(page.url);
-              return h(
-                'div',
-                { key: page.id, className: 'dvb-mgr-row', 'data-current': page.active ? 'true' : 'false' },
-                h('span', { className: 'dvb-mgr-dot', 'aria-hidden': 'true' }),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'dvb-mgr-page',
-                    title: translateCurrent('mgr.jump') + ' — ' + (page.url || name),
-                    onClick: function () {
-                      jump(entry);
-                    },
-                  },
-                  name,
-                ),
-                blank ? null : h('span', { className: 'dvb-mgr-host' }, urlHost(page.url)),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'dvb-mgr-row-x',
-                    title: translateCurrent('mgr.closePage'),
-                    'aria-label': translateCurrent('mgr.closePage'),
-                    disabled: busyKey === token,
-                    onClick: function () {
-                      closePage(entry, page);
-                    },
-                  },
-                  icon('close', 12),
-                ),
-              );
+        var runPageAction = function (session, token, body) {
+          if (session === '') return;
+          mark(token, true);
+          void requestJson('/page', { method: 'POST', session: session, body: body })
+            .catch(function (reason) {
+              console.warn('[dsh-visual-browser] page action failed:', reason && reason.message ? reason.message : reason);
+            })
+            .then(function () {
+              mark(token, false);
+              return load();
             });
+        };
+
+        var closePage = function (entry, page) {
+          runPageAction(pageAddress(entry, page), entry.scope + '/' + page.id, { action: 'close', id: page.id });
+        };
+
+        var closeAll = function (entry) {
+          runPageAction(scopeAddress(entry), entry.scope + '/*', { action: 'close-all' });
+        };
+
+        var scopes = overview !== null && Array.isArray(overview.scopes) ? overview.scopes : [];
+        var total = overview !== null && typeof overview.totalPages === 'number' ? overview.totalPages : 0;
+        var statusKey =
+          overview === null ? 'ov.loading' : overview.running === true ? 'ov.running' : overview.starting === true ? 'ov.starting' : 'ov.stopped';
+        var statusState = statusKey === 'ov.running' ? 'running' : statusKey === 'ov.starting' ? 'starting' : 'idle';
+
+        var groups = scopes.map(function (entry) {
+          var address = scopeAddress(entry);
+          var kindKey = scopeKind(entry.scope) === 'workspace' ? 'ov.workspace' : scopeKind(entry.scope) === 'session' ? 'ov.session' : 'ov.default';
+          var rows = entry.pages.map(function (page) {
+            var token = entry.scope + '/' + page.id;
+            var pageSession = pageAddress(entry, page);
+            var blank = String(page.url || '') === '' || String(page.url || '') === 'about:blank';
+            var name = String(page.title || '').trim();
+            if (name === '') name = blank ? translateCurrent('tab.untitled') : String(page.url);
             return h(
               'div',
-              { key: entry.scope, className: 'dvb-mgr-group' },
+              { key: page.id, className: 'dvb-pg-row', 'data-current': page.active ? 'true' : 'false' },
+              h('span', { className: 'dvb-pg-dot', 'aria-hidden': 'true' }),
               h(
-                'div',
-                { className: 'dvb-mgr-group-head' },
-                h('span', { className: 'dvb-mgr-group-name' }, label(entry)),
-                scopeKind(entry.scope) === 'workspace'
-                  ? h('span', { className: 'dvb-mgr-group-sub' }, sessionLabel(entry))
-                  : null,
-                h('span', { className: 'dvb-mgr-group-n' }, entry.pages.length + ' ' + translateCurrent('mgr.total')),
-                h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'dvb-mgr-kill',
-                    title: translateCurrent('mgr.closeAll'),
-                    'aria-label': translateCurrent('mgr.closeAll'),
-                    disabled: busyKey === entry.scope + '/*',
-                    onClick: function () {
-                      closeAll(entry);
-                    },
-                  },
-                  icon('trash', 12),
-                ),
-              ),
-              rows,
-            );
-          });
-
-          return h(
-            React.Fragment,
-            null,
-            trigger,
-            ReactDOM.createPortal(
-              h(
-                'div',
+                'button',
                 {
-                  key: 'overview',
-                  ref: panelRef,
-                  className: 'dvb-mgr',
-                  role: 'dialog',
-                  'aria-label': translateCurrent('mgr.title'),
-                  style: {
-                    left: spot.left + 'px',
-                    top: spot.top === undefined ? 'auto' : spot.top + 'px',
-                    bottom: spot.bottom === undefined ? 'auto' : spot.bottom + 'px',
-                    maxHeight: spot.maxHeight + 'px',
+                  type: 'button',
+                  className: 'dvb-pg-name',
+                  disabled: pageSession === '',
+                  title: pageSession === '' ? translateCurrent('ov.noSession') : translateCurrent('ov.jump') + ' — ' + (page.url || name),
+                  onClick: function () {
+                    jump(pageSession);
                   },
                 },
-                h(
-                  'div',
-                  { className: 'dvb-mgr-head' },
-                  h('span', { className: 'dvb-mgr-title' }, translateCurrent('mgr.title')),
-                  h('span', { className: 'dvb-mgr-sum' }, total + ' ' + translateCurrent('mgr.total') + ' · ' + scopes.length + ' ' + translateCurrent('mgr.groups')),
-                  h(
-                    'button',
-                    {
-                      type: 'button',
-                      className: 'dvb-mgr-x',
-                      title: translateCurrent('mgr.title'),
-                      'aria-label': translateCurrent('mgr.title'),
-                      onClick: function () {
-                        setOpen(false);
-                      },
-                    },
-                    icon('close', 12),
-                  ),
-                ),
-                h(
-                  'div',
-                  { className: 'dvb-mgr-body' },
-                  scopes.length === 0
-                    ? h('div', { className: 'dvb-mgr-empty' }, translateCurrent(overview !== null && overview.running === false ? 'mgr.stopped' : 'mgr.empty'))
-                    : groups,
-                ),
-                h(
-                  'div',
-                  { className: 'dvb-mgr-foot' },
-                  h('span', null, overview !== null && overview.running === false ? translateCurrent('mgr.stopped') : translateCurrent('panel.subtitle')),
-                ),
+                name,
               ),
-              document.body,
-              'dvb-overview',
+              blank ? null : h('span', { className: 'dvb-pg-host' }, urlHost(page.url)),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dvb-pg-x',
+                  title: translateCurrent('ov.closePage'),
+                  'aria-label': translateCurrent('ov.closePage'),
+                  disabled: pageSession === '' || busy[token] === true,
+                  onClick: function () {
+                    closePage(entry, page);
+                  },
+                },
+                icon('close', 12),
+              ),
+            );
+          });
+          return h(
+            'div',
+            { key: entry.scope, className: 'dvb-pg-group' },
+            h(
+              'div',
+              { className: 'dvb-pg-group-head' },
+              h('span', { className: 'dvb-pg-group-kind' }, translateCurrent(kindKey)),
+              h('span', { className: 'dvb-pg-group-name', title: groupLabel(entry) }, groupLabel(entry)),
+              scopeKind(entry.scope) === 'workspace' && address !== ''
+                ? h('span', { className: 'dvb-pg-group-sub' }, sessionTitle(address))
+                : null,
+              h('span', { className: 'dvb-pg-group-n' }, entry.pages.length + ' ' + translateCurrent('ov.pages')),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dvb-pg-kill',
+                  title: translateCurrent('ov.closeAll'),
+                  'aria-label': translateCurrent('ov.closeAll'),
+                  disabled: address === '' || busy[entry.scope + '/*'] === true,
+                  onClick: function () {
+                    closeAll(entry);
+                  },
+                },
+                icon('trash', 12),
+              ),
             ),
+            rows,
           );
-        };
+        });
+
+        return h(
+          'div',
+          { className: 'dvb-pg' },
+          h(
+            'div',
+            { className: 'dvb-pg-head' },
+            h(
+              'div',
+              { className: 'dvb-pg-head-main' },
+              h('div', { className: 'dvb-pg-title' }, translateCurrent('ov.panel')),
+              h('div', { className: 'dvb-pg-sub' }, translateCurrent('ov.subtitle')),
+            ),
+            h(
+              'div',
+              { className: 'dvb-pg-meta' },
+              h('span', { className: 'dvb-pg-chip', 'data-state': statusState }, translateCurrent(statusKey)),
+              h(
+                'span',
+                { className: 'dvb-pg-count' },
+                total + ' ' + translateCurrent('ov.pages') + ' · ' + scopes.length + ' ' + translateCurrent('ov.groups'),
+              ),
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dvb-pg-btn',
+                  title: translateCurrent('ov.refresh'),
+                  onClick: function () {
+                    void load();
+                  },
+                },
+                icon('reload', 13),
+                h('span', null, translateCurrent('ov.refresh')),
+              ),
+            ),
+          ),
+          h(
+            'div',
+            { className: 'dvb-pg-body' },
+            scopes.length === 0
+              ? h(
+                  'div',
+                  { className: 'dvb-pg-empty' },
+                  translateCurrent(
+                    overview === null ? 'ov.loading' : overview.running === false ? 'ov.stoppedHint' : 'ov.empty',
+                  ),
+                )
+              : groups,
+          ),
+          h('div', { className: 'dvb-pg-foot', 'data-error': error === '' ? 'false' : 'true' }, error === '' ? translateCurrent('ov.hint') : error),
+        );
+      }
+
+      /** The sidebar icon: the same browser glyph the right tab uses. */
+      function BrowserPanelIcon(props) {
+        return h(BrowserGlyph, { size: (props && props.size) || 18 });
       }
 
       // -------------------------------------------------------------------
@@ -5163,13 +5292,27 @@
             BrowserExtraGuideCard,
             'dsh-visual-browser: browser guide card',
           );
-          // The left sidebar's foot: one place that answers "which workspace
-          // and which session has which pages open", for the whole app at once.
+          // The left sidebar: one panel row (its own icon, like every other
+          // plugin page) and the `main` page it selects. Both keys are the
+          // package id, so `layout.selectPanel(MODULE_ID)` finds the page.
           register(
-            'sidebar.footer.action',
-            { id: MODULE_ID, order: 60, locale: NS },
-            createBrowserOverview(ctx),
-            'dsh-visual-browser: browser overview entry',
+            'sidebar.panellist',
+            {
+              id: MODULE_ID,
+              order: 60,
+              label: function () {
+                return translateCurrent('ov.panel');
+              },
+              locale: NS,
+            },
+            BrowserPanelIcon,
+            'dsh-visual-browser: sidebar panel row',
+          );
+          register(
+            'main',
+            { key: MODULE_ID },
+            BrowserOverviewPage,
+            'dsh-visual-browser: browser overview page',
           );
         },
       };

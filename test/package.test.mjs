@@ -54,8 +54,10 @@ assert.ok(client.includes(`'sidebar.right.pane.tab'`), 'right-sidebar tab body')
 assert.ok(client.includes(`'sidebar.right.pane.tab.title'`), 'right-sidebar tab title');
 assert.ok(client.includes(`'sidebar.right.tab.guide.entry'`), 'guide card seat');
 assert.ok(client.includes('@deepseek-ai/dsh-client-ui-sidebar-browser'), 'extends the built-in browser guide card');
-assert.ok(!client.includes(`'sidebar.panellist'`), 'the left sidebar entry is gone');
-assert.ok(!client.includes(`'main'`), 'the left main panel page is gone');
+assert.ok(client.includes(`'sidebar.panellist'`), 'the left sidebar carries one panel row');
+assert.ok(/\bregister\(\s*'main',/.test(client), 'the panel row selects a main page');
+assert.ok(client.includes('key: MODULE_ID'), 'the panel row and the page share the package id as their key');
+assert.ok(!client.includes(`'sidebar.footer.action'`), 'nothing is registered in the sidebar foot any more');
 assert.ok(client.includes(`ctx.inject(['sidebarRightTabs']`), 'the tab registry is waited for, not sampled');
 assert.ok(!client.includes('data-ds-dark-theme'), 'theme switching comes from --dsw-alias-* tokens alone');
 assert.ok(client.includes('createImageBitmap'), 'frames decode off the main thread');
@@ -103,12 +105,23 @@ assert.ok(client.includes("id: CHIP_SOURCE") && client.includes('serialize: func
 assert.ok(client.includes('conversation.user.text.node') && client.includes('PAGE_REFERENCE_RULE'), 'sent text parses page references into bubbles');
 assert.ok(client.includes('data-composer-chip="browser-page"'), 'the composer chip is styled as the browser bubble');
 assert.ok(client.includes('--dvb-page-chip-icon'), 'the bubble draws a browser line icon');
-// The left sidebar's foot carries one management entry for the whole app.
-assert.ok(client.includes("'sidebar.footer.action'"), 'the overview entry sits in the sidebar foot');
+// The left sidebar carries the overview as a real page, like every other
+// self-made plugin: one `sidebar.panellist` row plus the `main` page it selects.
+assert.ok(client.includes("'sidebar.panellist'"), 'the overview lives in the left sidebar panel list');
 assert.ok(client.includes('bindOverviewDeps'), 'its stores are captured through inject callbacks, not sampled in apply');
-assert.ok(client.includes("requestJson('/overview'"), 'the entry reads one aggregate payload, not every scope state');
-assert.ok(client.includes("className: 'dvb-mgr'") && client.includes('ReactDOM.createPortal'), 'the overview list escapes the sidebar rail as a portal');
-assert.ok(client.includes("body: { action: 'close-all' }"), 'the list can close a whole workspace from one place');
+assert.ok(client.includes("requestJson('/overview'"), 'the page reads one aggregate payload, not every scope state');
+assert.ok(!client.includes("'dvb-overview'"), 'the overview is a page, not a portal popover');
+assert.ok(client.includes("className: 'dvb-pg'"), 'the page has its own layout root');
+assert.ok(client.includes("className: 'dvb-pg-group'") && client.includes("className: 'dvb-pg-row'"), 'pages are grouped by scope and listed as rows');
+assert.ok(client.includes("{ action: 'close-all' }"), 'the page can close a whole workspace from one place');
+assert.ok(!client.includes("openTabIn(sessionId, KIND, { replaceTab: true })"), 'replaceTab is a tab id, never a boolean');
+assert.ok(client.includes('openTabWhenMounted'), 'the tab open waits for the session store instead of retrying on timers');
+assert.ok(client.includes('scopeAddress'), 'a scope without a session is never addressed as the default scope');
+assert.ok(client.includes('pageAddress'), 'a row addresses its own session, not only its group');
+assert.ok(client.includes('seqRef'), 'a stale poll cannot overwrite a list an action already refreshed');
+assert.ok(client.includes('pendingRef'), 'the poll stands still while an action owns the list');
+assert.ok(client.includes('describeFailure'), 'an aborted read reads as a timeout, not as browser jargon');
+assert.ok(client.includes("translateCurrent('ov.panel')"), 'the panel row and the page share one label, not the tab title');
 assert.match(await readFile(join(root, 'lib/routes.js'), 'utf8'), /route === '\/overview'/, 'the host answers the aggregate read');
 assert.match(await readFile(join(root, 'lib/browser.js'), 'utf8'), /^ {2}overview\(\)/m, 'the manager can summarise every scope at once');
 assert.match(await readFile(join(root, 'lib/browser.js'), 'utf8'), /#trimActions/, 'the operation log is bounded per workspace, not globally');

@@ -166,26 +166,41 @@ hover and focus, so light and dark (and theme switches) need no extra rules. The
 only literal colour in the bundle is the `#fff` fallback after
 `--dsw-alias-label-primary-foreground`.
 
-### The browser overview in the sidebar foot
+### The browser overview page
 
-The left sidebar's foot carries one entry — a browser icon plus a count — that
-answers “which workspace and which session has which pages open” for the whole
-app at once. It sits in the `sidebar.footer.action` slot, so it is the same
-button whether the sidebar is expanded (a full row with the page count) or
-collapsed (a 28 px square with a dot badge).
+The left sidebar carries one panel row of its own — a browser glyph labelled
+"浏览器总览" / "Browser overview", in `sidebar.panellist` next to the other plugin
+pages. It is a real page, not a popover: selecting it swaps the centre column to
+the overview and the row stays highlighted, exactly like the plugin manager or
+the version list. The row and the page share one key (the package id), so
+`layout.selectPanel('@restregular/dsh-visual-browser')` resolves.
 
-Opening it lists every workspace that currently holds pages, each with the
-Session those pages belong to (a workspace title when the scope is a workspace,
-a Session title otherwise), and one row per page with its title and host. A row
-switches the app to that Session and brings the browser tab forward; the row's
-close button closes that one page, and the group's trash button closes every
-page in that workspace. Both go through the ordinary page routes, so the host
-closes real Chrome targets — the list never claims a page is open when it is
-not.
+The page answers "which workspace and which session has which pages open" for
+the whole app at once: a header with the browser's state (running / starting /
+stopped), the total page count and a refresh button, then one card per scope
+that currently holds pages. A card names the scope (workspace title, or the
+Session title when the scope is a session), the Session the pages belong to, and
+one row per page with its title and host. A row switches the app to that Session
+and opens the browser tab on the right; the row's close button closes that one
+page, and the card's trash button closes every page there. Both go through the
+ordinary page routes, so the host closes real Chrome targets — the page never
+claims a page is open when it is not.
 
-The list is fed by one aggregate read (`GET /overview`) rather than by polling
+Every row and button addresses its own session, not its group: the host resolves
+`?session=` through the Workspace registry, so a session that belongs to a
+workspace reaches that whole workspace, any other session reaches only itself,
+and an empty id would silently reach the *default* scope — a different set of
+pages. A group whose pages carry no session is therefore read-only instead of
+being addressed by guesswork, and a single row always uses its page's own
+session, which is more precise than the group's.
+
+The page is fed by one aggregate read (`GET /overview`) rather than by polling
 each scope's full state: a single small JSON round trip covers every workspace,
-and it only polls quickly while the list is open.
+it polls every three seconds while the page is on screen, and it pauses to
+fifteen seconds while the window is hidden. The poll stands still while a close
+action is in flight, so a list an action just refreshed is never overwritten by
+a request that was sent before it, and a read that times out reads as a timeout
+instead of the `AbortSignal` message the fetch rejects with.
 
 ## Tools the Agent gets
 
@@ -307,7 +322,7 @@ Row config (in the profile's `cordis.patch.yml`, override by row id
     | Route | Purpose |
     | --- | --- |
     | `GET /state` | Status, viewport, tabs and the page console (tiny JSON poll). |
-    | `GET /overview` | Every scope that holds pages, in one payload (the sidebar foot list). |
+    | `GET /overview` | Every scope that holds pages, in one payload (the overview page). |
     | `GET /stream` | One long response of `[len][seq][jpeg]` frames. |
     | `POST /input` | A batch of pointer / wheel / key / text events. |
     | `POST /page` | new / select / close / reload / close-all / move one page. |
