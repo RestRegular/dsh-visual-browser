@@ -30,6 +30,20 @@ assert.ok(!/"actions"/.test(serialized), 'the operation log never travels in the
 const state = manager.state('workspace:one');
 assert.ok(Array.isArray(state.console), 'the per-scope state keeps the console');
 assert.ok(Array.isArray(state.history), 'the per-scope state keeps the history');
+
+// Every id the overview reports is the scope key plus Chrome's own session —
+// never a DSH Session id, which the sidebar page resolves from its own stores.
+// Mixing the two was the bug that made the page's jump and close buttons send
+// a Session id where the host expected a scope, so both died as 409s.
+const reported = manager.overview();
+for (const entry of reported.scopes) {
+  assert.ok('cdpSessionId' in entry, 'a group reports Chrome\'s session under its own name');
+  assert.ok(!('sessionId' in entry), 'a group never pretends a CDP session is a DSH Session');
+  for (const page of entry.pages) {
+    assert.ok('cdpSessionId' in page, 'a page reports Chrome\'s session under its own name');
+    assert.ok(!('sessionId' in page), 'a page never pretends a CDP session is a DSH Session');
+  }
+}
 manager.dispose();
 
 console.log('overview.test.mjs ok');

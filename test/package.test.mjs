@@ -117,7 +117,8 @@ assert.ok(client.includes("{ action: 'close-all' }"), 'the page can close a whol
 assert.ok(!client.includes("openTabIn(sessionId, KIND, { replaceTab: true })"), 'replaceTab is a tab id, never a boolean');
 assert.ok(client.includes('openTabWhenMounted'), 'the tab open waits for the session store instead of retrying on timers');
 assert.ok(client.includes('scopeAddress'), 'a scope without a session is never addressed as the default scope');
-assert.ok(client.includes('pageAddress'), 'a row addresses its own session, not only its group');
+assert.ok(client.includes("'scope=' + encodeURIComponent(scope)"), 'a page action names the scope key the overview reported, not a CDP session');
+assert.ok(client.includes('jumpSessionId'), 'a row jumps by its DSH Session, never by Chrome\'s flattened session id');
 assert.ok(client.includes('seqRef'), 'a stale poll cannot overwrite a list an action already refreshed');
 assert.ok(client.includes('pendingRef'), 'the poll stands still while an action owns the list');
 assert.ok(client.includes('describeFailure'), 'an aborted read reads as a timeout, not as browser jargon');

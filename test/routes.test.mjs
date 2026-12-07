@@ -63,8 +63,16 @@ function makeManager({ running = true } = {}) {
   const manager = {
     calls: {},
     running,
-    state() {
-      return { running, url: 'https://demo.test/', startedAt: 12, actionSeq: 3, follow: this.follow === true, actions: [] };
+    state(scope) {
+      return {
+        scope: scope ?? 'default',
+        running,
+        url: 'https://demo.test/',
+        startedAt: 12,
+        actionSeq: 3,
+        follow: this.follow === true,
+        actions: [],
+      };
     },
     overview() {
       this.calls.overview = true;
@@ -342,6 +350,43 @@ async function request(manager, method, path, body, options) {
   const rejected = await request(manager, 'POST', '/page', { action: 'teleport' });
   assert.equal(rejected.statusCode, 400);
   assert.equal(rejected.json.error.code, 'BAD_ACTION');
+}
+
+// a scope key addresses its own pages, with no Session lookup in the way
+{
+  const manager = makeManager();
+  const select = await request(manager, 'POST', '/page?scope=workspace%3Aw1', { action: 'select', id: 'p2' });
+  assert.equal(select.statusCode, 200, 'the overview page addresses a group by the key it was given');
+  assert.equal(manager.calls.selected, 'p2');
+
+  const close = await request(manager, 'POST', '/page?scope=session%3As9', { action: 'close', id: 'p4' });
+  assert.equal(close.statusCode, 200);
+  assert.equal(manager.calls.closedPage, 'p4');
+
+  // An explicit key wins over a Session id: the caller knows the scope exactly.
+  let seen;
+  const scoped = await request(
+    manager,
+    'POST',
+    '/page?scope=workspace%3Aw1&session=elsewhere',
+    { action: 'select', id: 'p1' },
+    { resolveScope: (id) => {
+      seen = id;
+      return 'session:resolved';
+    } },
+  );
+  assert.equal(scoped.statusCode, 200);
+  assert.equal(seen, undefined, 'a named scope key is never second-guessed through the registry');
+}
+
+// the Session form still works for callers that only hold a Session id
+{
+  const manager = makeManager();
+  const res = await request(manager, 'GET', '/state?session=s1', undefined, {
+    resolveScope: (id) => `workspace:${id}`,
+  });
+  assert.equal(res.statusCode, 200);
+  assert.equal(res.json.state.scope, 'workspace:s1', 'the registry answer is still honoured');
 }
 
 // page console: evaluate and clear

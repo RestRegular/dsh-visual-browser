@@ -144,6 +144,7 @@
       'ov.refresh': '刷新',
       'ov.unknown': '未知会话',
       'ov.noSession': '这一处没有可跳转的会话',
+      'ov.noSidebar': '右侧边栏还没就绪，稍后再点一次',
       'ov.empty': '现在没有任何工作区开着页面。Agent 调用 browser_open 之后，这里会按工作区列出来。',
       'ov.stoppedHint': '浏览器没有在运行，所以没有打开的页面。在右侧「浏览器」面板点开始，或让 Agent 调用 browser_open。',
       'ov.hint': '点页面名切过去并在右侧打开「浏览器」，行尾的 × 关闭单个页面，组头的垃圾桶关闭这一处全部页面。',
@@ -260,6 +261,7 @@
       'ov.refresh': 'Refresh',
       'ov.unknown': 'Unknown session',
       'ov.noSession': 'This place has no session to switch to',
+      'ov.noSidebar': 'The right sidebar is not ready yet; try again in a moment',
       'ov.empty': 'No workspace has a page open. Once the Agent calls browser_open, every workspace shows up here.',
       'ov.stoppedHint': 'The browser is not running, so no page is open. Start it in the right Sidebar Browser panel, or let the Agent call browser_open.',
       'ov.hint': 'A page name switches to it and opens the Browser on the right; the × at a row end closes one page, the bin at a group header closes every page there.',
@@ -584,8 +586,10 @@
 
       async function requestJson(path, options) {
         var session = options && typeof options.session === 'string' ? options.session : '';
+        var scope = options && typeof options.scope === 'string' ? options.scope : '';
         var target = path;
-        if (session !== '') target += (path.indexOf('?') >= 0 ? '&' : '?') + 'session=' + encodeURIComponent(session);
+        if (scope !== '') target += (target.indexOf('?') >= 0 ? '&' : '?') + 'scope=' + encodeURIComponent(scope);
+        if (session !== '') target += (target.indexOf('?') >= 0 ? '&' : '?') + 'session=' + encodeURIComponent(session);
         var init = { method: (options && options.method) || 'GET', headers: {} };
         if (options && options.body !== undefined) {
           init.headers['content-type'] = 'application/json';
@@ -1152,31 +1156,46 @@
       }
 
       /**
-       * The session a request must name to reach one overview group.
+       * The DSH Session a group belongs to, so the jump can open it.
        *
-       * The host resolves `?session=` through the Workspace registry: a session
-       * that belongs to a workspace addresses that whole workspace's scope, any
-       * other session addresses its own. An empty id resolves to the *default*
-       * scope instead — a different set of pages — so a group without any
-       * session stays read-only rather than being addressed by guesswork.
+       * This is a Session id from the host's own stores, never a CDP session:
+       * a `session:<id>` scope names its Session outright, while a
+       * `workspace:<id>` scope holds the whole workspace, so the id comes from
+       * that workspace's own session list. A group with no Session at all (the
+       * `default` scope) has nothing to switch to.
        */
-      function scopeAddress(entry) {
-        var direct = String(entry.sessionId || '').trim();
-        if (direct !== '') return direct;
-        var fromScope = scopeSessionId(entry.scope);
-        if (fromScope !== '') return fromScope;
-        var pages = Array.isArray(entry.pages) ? entry.pages : [];
-        for (var index = 0; index < pages.length; index += 1) {
-          var id = String(pages[index].sessionId || '').trim();
-          if (id !== '') return id;
+      function jumpSessionId(entry) {
+        var kind = scopeKind(entry.scope);
+        if (kind === 'session') return scopeSessionId(entry.scope);
+        if (kind !== 'workspace') return '';
+        var workspaceId = String(entry.scope).slice(10);
+        try {
+          var workspaces = overviewDeps.workspaces;
+          var items = workspaces && workspaces.list ? workspaces.list.getSnapshot().items : [];
+          for (var index = 0; index < items.length; index += 1) {
+            if (items[index].workspaceId !== workspaceId) continue;
+            var ids = Array.isArray(items[index].sessionIds) ? items[index].sessionIds : [];
+            for (var at = 0; at < ids.length; at += 1) {
+              var id = String(ids[at] || '').trim();
+              if (id !== '') return id;
+            }
+          }
+        } catch {
+          /* a store that is not up yet cannot name the Session */
         }
         return '';
       }
 
-      /** One page's own address: its session is more precise than the group's. */
-      function pageAddress(entry, page) {
-        var own = String(page && page.sessionId ? page.sessionId : '').trim();
-        return own !== '' ? own : scopeAddress(entry);
+      /**
+       * The scope key a request must name to reach one overview group.
+       *
+       * The host addresses a scope by its own key (`workspace:<id>` /
+       * `session:<id>` / `default`), which is exactly what the overview read
+       * reported — no Session lookup, no guesswork, and it keeps working for a
+       * workspace whose Sessions are all closed.
+       */
+      function scopeAddress(entry) {
+        return String(entry && entry.scope ? entry.scope : '').trim();
       }
 
       /** A session's display title, or the short id while the store is cold. */
@@ -1213,8 +1232,8 @@
           }
           return workspaceId;
         }
-        var address = scopeAddress(entry);
-        if (address !== '') return sessionTitle(address);
+        var jumpTo = jumpSessionId(entry);
+        if (jumpTo !== '') return sessionTitle(jumpTo);
         return translateCurrent('ov.unknown');
       }
 
@@ -1406,21 +1425,33 @@
 
         var jump = function (sessionId) {
           if (sessionId === '') return;
+          var right = overviewDeps.sidebarRight;
+          if (!right || typeof right.openTabIn !== 'function') {
+            setError(translateCurrent('ov.noSidebar'));
+            return;
+          }
           try {
             var workspace = overviewDeps.uiWorkspace;
             if (workspace && typeof workspace.openSession === 'function') workspace.openSession(sessionId);
           } catch (reason) {
-            console.warn('[dsh-visual-browser] could not open the session:', reason && reason.message ? reason.message : reason);
+            setError(describeFailure(reason));
+            return;
           }
+          setError('');
           openTabWhenMounted(sessionId);
         };
 
-        var runPageAction = function (session, token, body) {
-          if (session === '') return;
+        var runPageAction = function (scope, token, body) {
+          if (scope === '') return;
           mark(token, true);
-          void requestJson('/page', { method: 'POST', session: session, body: body })
+          void requestJson('/page', { method: 'POST', scope: scope, body: body })
+            .then(function () {
+              setError('');
+            })
             .catch(function (reason) {
-              console.warn('[dsh-visual-browser] page action failed:', reason && reason.message ? reason.message : reason);
+              // The row is the only place a failure can be read: a warning in
+              // the console looked exactly like a dead button.
+              setError(describeFailure(reason));
             })
             .then(function () {
               mark(token, false);
@@ -1429,7 +1460,7 @@
         };
 
         var closePage = function (entry, page) {
-          runPageAction(pageAddress(entry, page), entry.scope + '/' + page.id, { action: 'close', id: page.id });
+          runPageAction(scopeAddress(entry), entry.scope + '/' + page.id, { action: 'close', id: page.id });
         };
 
         var closeAll = function (entry) {
@@ -1445,9 +1476,12 @@
         var groups = scopes.map(function (entry) {
           var address = scopeAddress(entry);
           var kindKey = scopeKind(entry.scope) === 'workspace' ? 'ov.workspace' : scopeKind(entry.scope) === 'session' ? 'ov.session' : 'ov.default';
+          // The row's jump target is a DSH Session (to switch to), the close
+          // target is the scope key (to reach the pages). They are different
+          // ids, so one variable per job.
+          var jumpTo = jumpSessionId(entry);
           var rows = entry.pages.map(function (page) {
             var token = entry.scope + '/' + page.id;
-            var pageSession = pageAddress(entry, page);
             var blank = String(page.url || '') === '' || String(page.url || '') === 'about:blank';
             var name = String(page.title || '').trim();
             if (name === '') name = blank ? translateCurrent('tab.untitled') : String(page.url);
@@ -1460,10 +1494,10 @@
                 {
                   type: 'button',
                   className: 'dvb-pg-name',
-                  disabled: pageSession === '',
-                  title: pageSession === '' ? translateCurrent('ov.noSession') : translateCurrent('ov.jump') + ' — ' + (page.url || name),
+                  disabled: jumpTo === '',
+                  title: jumpTo === '' ? translateCurrent('ov.noSession') : translateCurrent('ov.jump') + ' — ' + (page.url || name),
                   onClick: function () {
-                    jump(pageSession);
+                    jump(jumpTo);
                   },
                 },
                 name,
@@ -1476,7 +1510,7 @@
                   className: 'dvb-pg-x',
                   title: translateCurrent('ov.closePage'),
                   'aria-label': translateCurrent('ov.closePage'),
-                  disabled: pageSession === '' || busy[token] === true,
+                  disabled: address === '' || busy[token] === true,
                   onClick: function () {
                     closePage(entry, page);
                   },
@@ -1493,8 +1527,8 @@
               { className: 'dvb-pg-group-head' },
               h('span', { className: 'dvb-pg-group-kind' }, translateCurrent(kindKey)),
               h('span', { className: 'dvb-pg-group-name', title: groupLabel(entry) }, groupLabel(entry)),
-              scopeKind(entry.scope) === 'workspace' && address !== ''
-                ? h('span', { className: 'dvb-pg-group-sub' }, sessionTitle(address))
+              scopeKind(entry.scope) === 'workspace' && jumpTo !== ''
+                ? h('span', { className: 'dvb-pg-group-sub' }, sessionTitle(jumpTo))
                 : null,
               h('span', { className: 'dvb-pg-group-n' }, entry.pages.length + ' ' + translateCurrent('ov.pages')),
               h(
