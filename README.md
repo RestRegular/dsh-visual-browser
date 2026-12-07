@@ -186,13 +186,25 @@ page, and the card's trash button closes every page there. Both go through the
 ordinary page routes, so the host closes real Chrome targets — the page never
 claims a page is open when it is not.
 
+A card header carries two buttons that do two different jobs. The bin closes
+that card's pages but leaves the workspace working, exactly as before. The ■
+next to it stops the browser *for that place*: the scope's tabs are torn down
+and, once no workspace has a page left, Chrome exits — the same teardown the
+panel's own Stop button performs, addressed by the scope key instead of a
+Session, so clicking it on a workspace card can never land on a different set of
+pages. Stopping one workspace leaves every other workspace's tabs and the
+process alone.
+
 Every row and button addresses its own session, not its group: the host resolves
 `?session=` through the Workspace registry, so a session that belongs to a
 workspace reaches that whole workspace, any other session reaches only itself,
 and an empty id would silently reach the *default* scope — a different set of
 pages. A group whose pages carry no session is therefore read-only instead of
 being addressed by guesswork, and a single row always uses its page's own
-session, which is more precise than the group's.
+session, which is more precise than the group's. The two header buttons are the
+exception that proves the rule: they name the scope key outright (`?scope=`),
+because closing or stopping a whole place is about the place, not about any one
+Session inside it.
 
 The page is fed by one aggregate read (`GET /overview`) rather than by polling
 each scope's full state: a single small JSON round trip covers every workspace,

@@ -142,13 +142,14 @@
       'ov.jump': '切到这个页面',
       'ov.closePage': '关闭这个页面',
       'ov.closeAll': '关闭这里的全部页面',
+      'ov.stopScope': '关闭这一处的浏览器',
       'ov.refresh': '刷新',
       'ov.unknown': '未知会话',
       'ov.noSession': '这一处没有可跳转的会话',
       'ov.noSidebar': '右侧边栏还没就绪，稍后再点一次',
       'ov.empty': '现在没有任何工作区开着页面。Agent 调用 browser_open 之后，这里会按工作区列出来。',
       'ov.stoppedHint': '浏览器没有在运行，所以没有打开的页面。在右侧「浏览器」面板点开始，或让 Agent 调用 browser_open。',
-      'ov.hint': '点页面名切过去并在右侧打开「浏览器」，行尾的 × 关闭单个页面，组头的垃圾桶关闭这一处全部页面。',
+      'ov.hint': '点页面名切过去并在右侧打开「浏览器」，行尾的 × 关闭单个页面，组头的 ■ 关闭这一处的浏览器，垃圾桶只关页面。',
       'busy': '处理中…',
     },
     en: {
@@ -260,13 +261,14 @@
       'ov.jump': 'Switch to this page',
       'ov.closePage': 'Close this page',
       'ov.closeAll': 'Close every page here',
+      'ov.stopScope': 'Close the browser for this place',
       'ov.refresh': 'Refresh',
       'ov.unknown': 'Unknown session',
       'ov.noSession': 'This place has no session to switch to',
       'ov.noSidebar': 'The right sidebar is not ready yet; try again in a moment',
       'ov.empty': 'No workspace has a page open. Once the Agent calls browser_open, every workspace shows up here.',
       'ov.stoppedHint': 'The browser is not running, so no page is open. Start it in the right Sidebar Browser panel, or let the Agent call browser_open.',
-      'ov.hint': 'A page name switches to it and opens the Browser on the right; the × at a row end closes one page, the bin at a group header closes every page there.',
+      'ov.hint': 'A page name switches to it and opens the Browser on the right; the × at a row end closes one page, the ■ at a group header closes that browser, the bin only closes its pages.',
       'busy': 'Working…',
     },
   };
@@ -490,6 +492,9 @@
     '.dvb-pg-kill{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}',
     '.dvb-pg-kill:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-state-error-primary)}',
     '.dvb-pg-kill:disabled{opacity:.4;cursor:default}',
+    '.dvb-pg-stop{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;padding:0;border:0;border-radius:6px;background:transparent;color:var(--dsw-alias-label-tertiary);cursor:pointer}',
+    '.dvb-pg-stop:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+    '.dvb-pg-stop:disabled{opacity:.4;cursor:default}',
     '.dvb-pg-row{display:flex;align-items:center;gap:8px;min-width:0;padding:0 10px;height:30px}',
     '.dvb-pg-row:hover{background:var(--dsw-alias-interactive-bg-hover)}',
     '.dvb-pg-dot{flex:none;width:5px;height:5px;border-radius:50%;background:var(--dsw-alias-border-l3)}',
@@ -1449,16 +1454,20 @@
           openTabWhenMounted(sessionId);
         };
 
-        var runPageAction = function (scope, token, body) {
+        /**
+         * One scope-scoped write: `/page` for the tab strip, `/stop` for the
+         * browser itself. Both refresh the list afterwards, and a failure lands
+         * in the footer — a warning in the console looked exactly like a dead
+         * button.
+         */
+        var runScopeAction = function (path, scope, token, body) {
           if (scope === '') return;
           mark(token, true);
-          void requestJson('/page', { method: 'POST', scope: scope, body: body })
+          void requestJson(path, { method: 'POST', scope: scope, body: body })
             .then(function () {
               setError('');
             })
             .catch(function (reason) {
-              // The row is the only place a failure can be read: a warning in
-              // the console looked exactly like a dead button.
               setError(describeFailure(reason));
             })
             .then(function () {
@@ -1467,12 +1476,25 @@
             });
         };
 
+        var runPageAction = function (scope, token, body) {
+          runScopeAction('/page', scope, token, body);
+        };
+
         var closePage = function (entry, page) {
           runPageAction(scopeAddress(entry), entry.scope + '/' + page.id, { action: 'close', id: page.id });
         };
 
+        // Closes the tabs of this group only; the workspace stays usable and
+        // the browser keeps running while any other workspace still has a page.
         var closeAll = function (entry) {
           runPageAction(scopeAddress(entry), entry.scope + '/*', { action: 'close-all' });
+        };
+
+        // Ends this group's browser work outright: the scope's pages go away and
+        // Chrome shuts down once nothing is left to show. This is the button for
+        // "stop the browser for this workspace", as opposed to "close its pages".
+        var stopScope = function (entry) {
+          runScopeAction('/stop', scopeAddress(entry), entry.scope + '/stop', {});
         };
 
         var scopes = overview !== null && Array.isArray(overview.scopes) ? overview.scopes : [];
@@ -1539,6 +1561,24 @@
                 ? h('span', { className: 'dvb-pg-group-sub' }, sessionTitle(jumpTo))
                 : null,
               h('span', { className: 'dvb-pg-group-n' }, entry.pages.length + ' ' + translateCurrent('ov.pages')),
+              // Two different jobs, two buttons: the stop button ends this
+              // workspace's browser (its tabs go away and Chrome shuts down once
+              // nothing is left to show), the bin only closes the tabs and keeps
+              // the workspace usable.
+              h(
+                'button',
+                {
+                  type: 'button',
+                  className: 'dvb-pg-stop',
+                  title: translateCurrent('ov.stopScope'),
+                  'aria-label': translateCurrent('ov.stopScope'),
+                  disabled: address === '' || busy[entry.scope + '/stop'] === true,
+                  onClick: function () {
+                    stopScope(entry);
+                  },
+                },
+                icon('stop', 11),
+              ),
               h(
                 'button',
                 {

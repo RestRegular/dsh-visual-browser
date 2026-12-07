@@ -118,6 +118,13 @@ assert.ok(!client.includes("'dvb-overview'"), 'the overview is a page, not a por
 assert.ok(client.includes("className: 'dvb-pg'"), 'the page has its own layout root');
 assert.ok(client.includes("className: 'dvb-pg-group'") && client.includes("className: 'dvb-pg-row'"), 'pages are grouped by scope and listed as rows');
 assert.ok(client.includes("{ action: 'close-all' }"), 'the page can close a whole workspace from one place');
+// Two buttons with two jobs, side by side on a group header: the bin closes the
+// pages, the ■ closes that place's browser. Without the second one a workspace
+// could only be emptied, never shut down, from this page.
+assert.ok(client.includes("className: 'dvb-pg-stop'"), 'a group header carries a stop-the-browser button');
+assert.ok(client.includes("requestJson(path") || client.includes('runScopeAction'), 'the stop button reuses the scope-scoped action path');
+assert.ok(client.includes("runScopeAction('/stop'"), 'the stop button really posts /stop for its own scope');
+assert.ok(client.includes("translateCurrent('ov.stopScope')"), 'the stop button explains itself on hover');
 assert.ok(!client.includes("openTabIn(sessionId, KIND, { replaceTab: true })"), 'replaceTab is a tab id, never a boolean');
 assert.ok(client.includes('openTabWhenMounted'), 'the tab open waits for the session store instead of retrying on timers');
 assert.ok(client.includes('scopeAddress'), 'a scope without a session is never addressed as the default scope');

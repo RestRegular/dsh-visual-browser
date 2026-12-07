@@ -143,6 +143,9 @@ function makeManager({ running = true } = {}) {
     async close() {
       this.calls.closed = true;
     },
+    async closeScope(scope) {
+      this.calls.closedScope = scope;
+    },
     async act(input) {
       this.calls.act = input;
     },
@@ -328,7 +331,36 @@ async function request(manager, method, path, body, options) {
 
   const stop = await request(manager, 'POST', '/stop', {});
   assert.equal(stop.statusCode, 200);
-  assert.equal(manager.calls.closed, true);
+  // Stop closes one scope, not the whole browser: a manager that can do that is
+  // asked to, and the plain close() stays the fallback for one that cannot.
+  assert.equal(manager.calls.closedScope, 'default');
+  assert.equal(manager.calls.closed, undefined);
+}
+
+// The overview's per-group stop button: the scope travels in the query, so the
+// workspace whose ■ was clicked is the one torn down — never the unnamed scope
+// that a `session=`-less request would fall back to.
+{
+  const manager = makeManager();
+  const res = await request(manager, 'POST', '/stop?scope=workspace%3Aalpha', {});
+  assert.equal(res.statusCode, 200);
+  assert.equal(manager.calls.closedScope, 'workspace:alpha');
+  assert.equal(manager.calls.closed, undefined, 'one workspace stopping must not close the whole browser');
+  assert.equal(res.json.state.scope, 'workspace:alpha');
+
+  const session = makeManager();
+  const viaSession = await request(session, 'POST', '/stop?session=abc', {}, {
+    resolveScope: (id) => `workspace:from-${id}`,
+  });
+  assert.equal(viaSession.statusCode, 200);
+  assert.equal(session.calls.closedScope, 'workspace:from-abc', 'a caller with only a Session id still reaches its workspace');
+
+  // An older manager without closeScope still gets a working button.
+  const legacy = makeManager();
+  delete legacy.closeScope;
+  const fallback = await request(legacy, 'POST', '/stop?scope=workspace%3Abeta', {});
+  assert.equal(fallback.statusCode, 200);
+  assert.equal(legacy.calls.closed, true, 'without a per-scope stop, the whole browser is closed');
 }
 
 // page tab actions: reload, close all, reorder
