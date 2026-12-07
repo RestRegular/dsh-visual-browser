@@ -6,6 +6,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 const root = dirname(dirname(fileURLToPath(import.meta.url)));
 const readJson = async (name) => JSON.parse(await readFile(join(root, name), 'utf8'));
 
+const rawPackage = await readFile(join(root, 'package.json'));
+assert.notEqual(rawPackage[0], 0xef, 'package.json must not start with a UTF-8 BOM: JSON.parse rejects it and the host rolls the install back');
+assert.equal(rawPackage[0], 0x7b, 'package.json starts with its opening brace');
+
 const pkg = await readJson('package.json');
 assert.equal(pkg.name, '@restregular/dsh-visual-browser');
 assert.match(pkg.version, /^\d+\.\d+\.\d+$/);

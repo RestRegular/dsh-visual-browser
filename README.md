@@ -412,6 +412,12 @@ your own switches after the built-in ones when a site needs something specific.
 npm test    # syntax checks + snapshot/format/route/package smoke tests
 ```
 
+`test/bom.test.mjs` fails the run when any shipped text file starts with a UTF-8
+BOM. A BOM on `package.json` makes `JSON.parse` throw `Unexpected token '﻿'`, and
+the host then rejects the whole tarball and rolls the plugin back to the previous
+version (that is what 0.16.2 did). The bytes are invisible in an editor, so save
+`package.json` as plain UTF-8 and let the test catch it before publishing.
+
 `.dsh-probe/` (git-ignored) holds the manual probes used while developing:
 `live-probe.mjs` drives the real browser end to end, `ui-probe.mjs` renders the
 real client bundle in Chrome against the real host API and drives the panel with
