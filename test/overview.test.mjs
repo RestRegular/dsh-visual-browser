@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
+import { mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
 
 import { BrowserManager, hasLivePages, isUntouchedPage } from '../lib/browser.js';
+
+/** A manager whose settings and history live in a throwaway directory. */
+function isolated(config = {}) {
+  const dir = mkdtempSync(path.join(tmpdir(), 'dvb-overview-'));
+  return new BrowserManager({ config: { historyFile: null, settingsFile: path.join(dir, 'settings.json'), ...config } });
+}
 
 // ---------------------------------------------------------------------------
 // The aggregate read behind the overview page.
@@ -11,7 +20,7 @@ import { BrowserManager, hasLivePages, isUntouchedPage } from '../lib/browser.js
 // history and the operation log of each scope stay out of it.
 // ---------------------------------------------------------------------------
 
-const manager = new BrowserManager({ config: { historyFile: null } });
+const manager = isolated();
 const empty = manager.overview();
 assert.equal(empty.running, false, 'a browser that was never launched reports itself as not running');
 assert.equal(empty.totalPages, 0);
@@ -71,10 +80,37 @@ assert.equal(hasLivePages([{ url: 'about:blank', title: '' }, { url: 'https://a.
 
 // The overview itself never lists a scope whose only page is that blank tab.
 {
-  const instance = new BrowserManager({ config: { historyFile: null } });
+  const instance = isolated();
   const payload = instance.overview();
   assert.deepEqual(payload.scopes, [], 'a browser that was never launched lists no group');
   assert.equal(payload.totalPages, 0, 'and no page to count');
+  instance.dispose();
+}
+
+// ---------------------------------------------------------------------------
+// The page budget travels with both reads, so the panel never needs a second
+// request to draw its reminder or its Settings pane.
+// ---------------------------------------------------------------------------
+
+{
+  const instance = isolated();
+  const defaults = instance.settings;
+  assert.equal(typeof defaults.pageWarnThreshold, 'number');
+  assert.equal(typeof defaults.pageMaxLimit, 'number');
+  assert.ok(defaults.pageWarnThreshold < defaults.pageMaxLimit, 'the reminder always fires before the refusal');
+
+  assert.deepEqual(instance.overview().settings, defaults, 'the aggregate read carries the budget');
+  assert.deepEqual(instance.state('workspace:one').settings, defaults, 'the per-scope state carries it too');
+
+  // Changing it is visible on the next read, and the overview keeps the pair
+  // consistent even when the caller asks for an impossible combination.
+  assert.deepEqual(instance.updateSettings({ pageWarnThreshold: 2, pageMaxLimit: 4 }), { pageWarnThreshold: 2, pageMaxLimit: 4 });
+  assert.deepEqual(instance.overview().settings, { pageWarnThreshold: 2, pageMaxLimit: 4 });
+  assert.deepEqual(instance.updateSettings({ pageMaxLimit: 3 }), { pageWarnThreshold: 2, pageMaxLimit: 3 });
+  assert.deepEqual(instance.updateSettings({ pageWarnThreshold: 9 }), { pageWarnThreshold: 2, pageMaxLimit: 3 }, 'the reminder stays below the limit');
+
+  // With no pages open there is nothing to remind about.
+  assert.equal(instance.pageReminder('workspace:one'), '');
   instance.dispose();
 }
 

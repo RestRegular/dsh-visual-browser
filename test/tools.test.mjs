@@ -9,6 +9,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
+import { BrowserError } from '../lib/browser.js';
 import { browserTools } from '../lib/tools.js';
 
 const shotFile = path.join(mkdtempSync(path.join(tmpdir(), 'dvb-tools-')), 'shot.jpg');
@@ -215,6 +216,61 @@ function tool(tools, name) {
   await assert.rejects(
     () => tool(tools, 'browser_act').execute({ action: 'click', ref: 1 }, exec),
     /The browser is not running/,
+  );
+}
+
+// The page budget rides on browser_open: a reminder past the threshold, and a
+// refusal with the cleanup instruction at the hard limit.
+{
+  const opened = (overrides = {}) =>
+    makeManager({
+      async open(url, options) {
+        this.calls.open = { url, options };
+        return SNAPSHOT;
+      },
+      ...overrides,
+    });
+
+  // Under the threshold: the answer is the plain open result.
+  const quiet = opened({ pageReminder: () => '' });
+  const plain = await tool(browserTools(quiet, makeCtx()), 'browser_open').execute({ url: 'demo.test' }, exec);
+  assert.equal(quiet.calls.open.url, 'demo.test');
+  assert.ok(plain.startsWith('OK: opened https://demo.test/next'));
+  assert.ok(!/REMINDER/.test(plain), 'a small strip gets no reminder');
+
+  // Over it: the reminder is appended, after the numbered view.
+  const loud = opened({ pageReminder: () => 'REMINDER: this workspace now holds 7 pages' });
+  const warned = await tool(browserTools(loud, makeCtx()), 'browser_open').execute({ url: 'demo.test' }, exec);
+  assert.ok(warned.indexOf('REMINDER:') > warned.indexOf('URL:'), 'the reminder comes last');
+  assert.ok(/holds 7 pages/.test(warned));
+
+  // A manager without the budget at all still opens pages.
+  const legacy = opened();
+  const value = await tool(browserTools(legacy, makeCtx()), 'browser_open').execute({ url: 'demo.test' }, exec);
+  assert.ok(value.startsWith('OK: opened'));
+  assert.ok(!/REMINDER/.test(value));
+
+  // A manager whose reminder throws cannot fail the open.
+  const hostile = opened({
+    pageReminder: () => {
+      throw new Error('boom');
+    },
+  });
+  const survived = await tool(browserTools(hostile, makeCtx()), 'browser_open').execute({ url: 'demo.test' }, exec);
+  assert.ok(survived.startsWith('OK: opened'));
+
+  // At the hard limit the call fails and the message says what to do.
+  const full = opened({
+    async open() {
+      throw new BrowserError(
+        'PAGE_LIMIT_REACHED',
+        'This workspace already holds 10 pages and the hard limit is 10, so no new page was opened. Close the unimportant pages first',
+      );
+    },
+  });
+  await assert.rejects(
+    () => tool(browserTools(full, makeCtx()), 'browser_open').execute({ url: 'demo.test' }, exec),
+    /hard limit is 10[\s\S]*Close the unimportant pages first/,
   );
 }
 

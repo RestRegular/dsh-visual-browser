@@ -524,6 +524,56 @@ async function request(manager, method, path, body, options) {
   const offline = await request(manager, 'POST', '/nav', { action: 'reload' });
   assert.equal(offline.statusCode, 500);
   assert.equal(offline.json.error.code, 'NOT_RUNNING');
+
+  // The page budget is a client mistake, not a broken browser: 409, like the
+  // other "this is refused right now" answers.
+  manager.newPage = async () => {
+    throw new BrowserError('PAGE_LIMIT_REACHED', 'this workspace already holds 10 pages');
+  };
+  const refused = await request(manager, 'POST', '/page', { action: 'new' });
+  assert.equal(refused.statusCode, 409);
+  assert.equal(refused.json.error.code, 'PAGE_LIMIT_REACHED');
+}
+
+// the Settings tab reads and writes the page budget
+{
+  const manager = makeManager();
+  manager.settings = { pageWarnThreshold: 5, pageMaxLimit: 10 };
+  manager.updateSettings = (patch) => {
+    manager.calls.settingsPatch = patch;
+    const merged = { ...manager.settings, ...patch };
+    manager.settings = {
+      pageWarnThreshold: Math.min(merged.pageWarnThreshold, merged.pageMaxLimit - 1),
+      pageMaxLimit: merged.pageMaxLimit,
+    };
+    return manager.settings;
+  };
+
+  const read = await request(manager, 'GET', '/settings');
+  assert.equal(read.statusCode, 200);
+  assert.deepEqual(read.json.settings, { pageWarnThreshold: 5, pageMaxLimit: 10 });
+
+  const written = await request(manager, 'POST', '/settings', { pageWarnThreshold: 3, pageMaxLimit: 4 });
+  assert.equal(written.statusCode, 200);
+  assert.deepEqual(manager.calls.settingsPatch, { pageWarnThreshold: 3, pageMaxLimit: 4 });
+  assert.deepEqual(written.json.settings, { pageWarnThreshold: 3, pageMaxLimit: 4 }, 'the host clamps and answers with what is in force');
+
+  const one = await request(manager, 'POST', '/settings', { pageMaxLimit: 12 });
+  assert.equal(one.statusCode, 200);
+  assert.deepEqual(manager.calls.settingsPatch, { pageMaxLimit: 12 }, 'one field at a time is enough');
+
+  const empty = await request(manager, 'POST', '/settings', {});
+  assert.equal(empty.statusCode, 400);
+  assert.equal(empty.json.error.code, 'BAD_ACTION');
+
+  // A host that does not implement the budget still answers the read.
+  const plain = makeManager();
+  const fallback = await request(plain, 'GET', '/settings');
+  assert.equal(fallback.statusCode, 200);
+  assert.deepEqual(fallback.json.settings, {});
+  const unsupported = await request(plain, 'POST', '/settings', { pageMaxLimit: 8 });
+  assert.equal(unsupported.statusCode, 501);
+  assert.equal(unsupported.json.error.code, 'NOT_SUPPORTED');
 }
 
 // /external hands one http(s) URL to the OS default browser

@@ -31,6 +31,10 @@ A DeepSeek Harness plugin that gives the Agent a **real Chrome** and gives you a
   choosers receive real paths, and date / time / month / week / colour / range
   inputs get a real value, so their OS dialogs and browser popups never block a
   headless session.
+- **A page budget per workspace.** Past the reminder threshold every new page
+  tells the Agent to close the unimportant ones; at the hard limit opening one
+  more fails with the same instruction. Both numbers are set in the overview
+  page's **Settings** tab.
 
 ## Install
 
@@ -227,6 +231,43 @@ pages that no longer exist. A group in the unnamed scope is labelled for what it
 is (`未归工作区的页面` / "Pages outside a workspace") rather than `未知会话`,
 which read like a broken label.
 
+### Page limits, and the Settings tab
+
+The overview page has two tabs of its own: **总览 / Overview** (the list above)
+and **设置 / Settings**, which holds the page budget. Two numbers decide how many
+pages one workspace may hold — Sessions in the same workspace share one strip,
+so the count is per workspace, not per Session:
+
+| Value | Default | What it does |
+| --- | --- | --- |
+| Reminder threshold / 提醒阈值 | `5` | Past this many pages, every new page the Agent opens comes back with a `REMINDER:` line asking it to close the unimportant ones. Nothing is refused. |
+| Hard limit / 最大上限 | `10` | At this many pages, opening one more fails. The error names the tools that fix it, so the Agent that hit the wall is the one that cleans up. |
+
+Both are clamped to `2`–`50`, and the reminder is always kept below the hard
+limit — a threshold that fires at or after the refusal would never be seen, so a
+pair like `{ warn: 9, max: 5 }` is repaired to `{ warn: 4, max: 5 }` rather than
+rejected. The Settings tab shows what is actually in force after saving, which is
+why it re-reads the Host's answer instead of keeping its own copy of the input.
+
+The numbers live in `~/.dsh/visual-browser/settings.json`, beside the Chrome
+profile and the visit history, and not in the panel's `localStorage`: the Host is
+what refuses a page, so a value only the browser knew could not stop anything.
+The file is written atomically as soon as it changes, a corrupt file is moved
+aside as `settings.json.broken` and replaced by the defaults, and an unwritable
+path keeps the value in memory rather than taking the browser down. The read is
+`GET /settings` (which also returns the defaults, so "restore defaults" cannot
+drift from the Host's own idea of them) and the write is `POST /settings` with
+`pageWarnThreshold` and/or `pageMaxLimit`.
+
+Enforcement sits where the tab is actually created (`#openPage`), so every path
+that spends the budget is covered by one check: `browser_open`, the panel's `+`
+button, a page the page itself opens, and a URL that asks for a new tab. Reusing
+a fresh workspace's blank tab costs nothing, and reopening after a close is under
+the limit again because the closed page has already left the strip. The
+per-workspace card also flags a group that is over the reminder threshold, so
+"why is my strip this long" has an answer on screen and not only in the Agent's
+tool output.
+
 ## Tools the Agent gets
 
 | Tool | Purpose |
@@ -325,6 +366,7 @@ Row config (in the profile's `cordis.patch.yml`, override by row id
     userDataDir: ''           # default: ~/.dsh/visual-browser/chrome-profile
     historyFile: ''           # default: ~/.dsh/visual-browser/visit-history.json
     historyLimit: 50          # rows kept per workspace scope (1-500)
+    settingsFile: ''          # default: ~/.dsh/visual-browser/settings.json (page budget)
     viewport:
       width: 1280
       height: 800
@@ -348,6 +390,7 @@ Row config (in the profile's `cordis.patch.yml`, override by row id
     | --- | --- |
     | `GET /state` | Status, viewport, tabs and the page console (tiny JSON poll). |
     | `GET /overview` | Every scope that holds pages, in one payload (the overview page). |
+    | `GET /settings`, `POST /settings` | Read / change the page budget (the Settings tab). |
     | `GET /stream` | One long response of `[len][seq][jpeg]` frames. |
     | `POST /input` | A batch of pointer / wheel / key / text events. |
     | `POST /page` | new / select / close / reload / close-all / move one page. |

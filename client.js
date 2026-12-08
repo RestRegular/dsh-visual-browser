@@ -150,6 +150,22 @@
       'ov.empty': '现在没有任何工作区开着页面。Agent 调用 browser_open 之后，这里会按工作区列出来。',
       'ov.stoppedHint': '浏览器没有在运行，所以没有打开的页面。在右侧「浏览器」面板点开始，或让 Agent 调用 browser_open。',
       'ov.hint': '点页面名切过去并在右侧打开「浏览器」，行尾的 × 关闭单个页面，组头的 ■ 关闭这一处的浏览器，垃圾桶只关页面。',
+      'ov.tab.overview': '总览',
+      'ov.tab.settings': '设置',
+      'ov.over': '超出提醒阈值',
+      'set.title': '页面数量限制',
+      'set.desc': '每个工作区（同一工作区的会话共享一条标签栏）能开多少页面。页面数超过提醒阈值后，Agent 每新开一个页面都会收到「先关掉不重要的页面」的提醒；达到最大上限后再开新页面会直接失败，错误信息里同样要求先清理。',
+      'set.warn': '提醒阈值',
+      'set.warnHint': '工作区的页面数超过这个值，之后每次新开页面都会附上清理提醒。',
+      'set.max': '最大上限',
+      'set.maxHint': '页面数达到这个值后不再允许新开页面。取值 2 到 50，且必须大于提醒阈值。',
+      'set.save': '保存',
+      'set.saved': '已保存',
+      'set.reset': '恢复默认',
+      'set.loading': '读取中…',
+      'set.invalid': '请填 2 到 50 之间的整数，并让提醒阈值小于最大上限。',
+      'set.failed': '保存失败：',
+      'set.current': '当前生效：超过 {warn} 页开始提醒，达到 {max} 页不再允许新开。',
       'busy': '处理中…',
     },
     en: {
@@ -269,6 +285,22 @@
       'ov.empty': 'No workspace has a page open. Once the Agent calls browser_open, every workspace shows up here.',
       'ov.stoppedHint': 'The browser is not running, so no page is open. Start it in the right Sidebar Browser panel, or let the Agent call browser_open.',
       'ov.hint': 'A page name switches to it and opens the Browser on the right; the × at a row end closes one page, the ■ at a group header closes that browser, the bin only closes its pages.',
+      'ov.tab.overview': 'Overview',
+      'ov.tab.settings': 'Settings',
+      'ov.over': 'over the reminder threshold',
+      'set.title': 'Page limits',
+      'set.desc': 'How many pages one workspace may hold (Sessions in the same workspace share one tab strip). Past the reminder threshold every new page carries a "close the unimportant ones" reminder; at the hard limit opening another page fails, and the error asks for the same cleanup.',
+      'set.warn': 'Reminder threshold',
+      'set.warnHint': 'Once a workspace holds more pages than this, every new page comes with a cleanup reminder.',
+      'set.max': 'Hard limit',
+      'set.maxHint': 'No new page is opened once a workspace holds this many. Between 2 and 50, and always above the reminder threshold.',
+      'set.save': 'Save',
+      'set.saved': 'Saved',
+      'set.reset': 'Restore defaults',
+      'set.loading': 'Reading…',
+      'set.invalid': 'Use whole numbers from 2 to 50, and keep the reminder below the hard limit.',
+      'set.failed': 'Could not save: ',
+      'set.current': 'In effect: reminders past {warn} pages, no new page at {max}.',
       'busy': 'Working…',
     },
   };
@@ -510,6 +542,25 @@
     '.dvb-pg-x:disabled{opacity:.4;cursor:default}',
     '.dvb-pg-foot{flex:none;display:flex;align-items:center;gap:6px;min-height:16px;color:var(--dsw-alias-label-tertiary);font-size:11px;line-height:1.45}',
     '.dvb-pg-foot[data-error="true"]{color:var(--dsw-alias-state-error-primary)}',
+    // ---- the overview page's own two tabs -------------------------------
+    '.dvb-pg-tabs{flex:none;display:flex;align-items:center;gap:2px;padding:2px;border-radius:9px;border:1px solid var(--dsw-alias-border-l1);background:var(--dsw-alias-bg-layer-2)}',
+    '.dvb-pg-tab{appearance:none;cursor:pointer;font:inherit;font-size:12px;height:24px;padding:0 12px;border:0;border-radius:7px;background:transparent;color:var(--dsw-alias-label-secondary)}',
+    '.dvb-pg-tab:hover{background:var(--dsw-alias-interactive-bg-hover);color:var(--dsw-alias-label-primary)}',
+    '.dvb-pg-tab[data-on="true"]{background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);box-shadow:0 1px 2px rgba(0,0,0,.12)}',
+    '.dvb-pg-tab:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:1px}',
+    '.dvb-pg-over{flex:none;margin-left:2px;padding:1px 6px;border-radius:5px;background:var(--dsw-alias-state-warning-tertiary,rgba(255,122,69,.16));color:var(--dsw-alias-state-warning-primary,#ff7a45);font-size:10.5px}',
+    // ---- the Settings tab ------------------------------------------------
+    '.dvb-set{display:flex;flex-direction:column;gap:14px;max-width:640px}',
+    '.dvb-set-desc{color:var(--dsw-alias-label-secondary);font-size:12.5px;line-height:1.65}',
+    '.dvb-set-field{display:flex;flex-direction:column;gap:5px;padding:12px 14px;border:1px solid var(--dsw-alias-border-l1);border-radius:10px;background:var(--dsw-alias-bg-layer-1)}',
+    '.dvb-set-label{display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600}',
+    '.dvb-set-num{width:88px;height:28px;box-sizing:border-box;padding:0 8px;border-radius:7px;border:1px solid var(--dsw-alias-border-l2);background:var(--dsw-alias-bg-base);color:var(--dsw-alias-label-primary);font:inherit;font-size:12.5px;font-variant-numeric:tabular-nums}',
+    '.dvb-set-num:focus-visible{outline:2px solid var(--dsw-focus-ring-color,var(--dsw-alias-brand-primary));outline-offset:1px}',
+    '.dvb-set-hint{color:var(--dsw-alias-label-tertiary);font-size:11.5px;line-height:1.55}',
+    '.dvb-set-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
+    '.dvb-set-msg{font-size:11.5px;color:var(--dsw-alias-label-tertiary);min-height:15px}',
+    '.dvb-set-msg[data-error="true"]{color:var(--dsw-alias-state-error-primary)}',
+    '.dvb-set-msg[data-ok="true"]{color:var(--dsw-alias-state-success-primary,var(--dsw-alias-brand-primary))}',
   ].join('\n');
 
   window.__ModuleLoader__.load({
@@ -1356,14 +1407,184 @@
       }
 
       /**
+       * The Settings pane: the page budget, read from and written to the Host.
+       *
+       * The two numbers live in the Host (see lib/settings.js) because the Host
+       * is what refuses a page; the pane only edits them. A draft is kept
+       * separately so a half-typed number never rewrites the live policy, and a
+       * value the Host clamps (the reminder always stays below the hard limit)
+       * comes back into the fields after saving, so what is shown is what is in
+       * force.
+       */
+      function BrowserSettingsPane(props) {
+        var [current, setCurrent] = useState(null);
+        var [warnDraft, setWarnDraft] = useState('');
+        var [maxDraft, setMaxDraft] = useState('');
+        var [message, setMessage] = useState('');
+        var [ok, setOk] = useState(false);
+        var [saving, setSaving] = useState(false);
+        var [defaults, setDefaults] = useState(null);
+        var aliveRef = useRef(true);
+
+        var adopt = function (settings) {
+          if (!settings || typeof settings !== 'object') return;
+          setCurrent(settings);
+          setWarnDraft(String(settings.pageWarnThreshold));
+          setMaxDraft(String(settings.pageMaxLimit));
+        };
+
+        useEffect(
+          function () {
+            aliveRef.current = true;
+            void requestJson('/settings', { timeoutMs: POLL_TIMEOUT_MS })
+              .then(function (data) {
+                if (!aliveRef.current) return;
+                if (data && data.defaults) setDefaults(data.defaults);
+                adopt(data && data.settings);
+              })
+              .catch(function (reason) {
+                if (!aliveRef.current) return;
+                setOk(false);
+                setMessage(describeFailure(reason));
+              });
+            return function () {
+              aliveRef.current = false;
+            };
+          },
+          [],
+        );
+
+        var save = function (patch) {
+          setSaving(true);
+          setMessage('');
+          void requestJson('/settings', { method: 'POST', body: patch })
+            .then(function (data) {
+              if (!aliveRef.current) return;
+              adopt(data && data.settings);
+              setOk(true);
+              setMessage(translateCurrent('set.saved'));
+              // The list's own "over the threshold" badge is drawn from the
+              // overview payload, so a new budget has to reach it too.
+              if (props && typeof props.onSaved === 'function') props.onSaved();
+            })
+            .catch(function (reason) {
+              if (!aliveRef.current) return;
+              setOk(false);
+              setMessage(translateCurrent('set.failed') + describeFailure(reason));
+            })
+            .then(function () {
+              if (aliveRef.current) setSaving(false);
+            });
+        };
+
+        var submit = function () {
+          var warn = Number(warnDraft);
+          var max = Number(maxDraft);
+          if (!Number.isInteger(warn) || !Number.isInteger(max) || warn < 1 || max < 2 || max > 50 || warn >= max) {
+            setOk(false);
+            setMessage(translateCurrent('set.invalid'));
+            return;
+          }
+          save({ pageWarnThreshold: warn, pageMaxLimit: max });
+        };
+
+        var restore = function () {
+          // The defaults live in the Host (lib/settings.js); the pane asks for
+          // them instead of keeping a second copy that could drift.
+          if (defaults === null) return;
+          save({ pageWarnThreshold: defaults.pageWarnThreshold, pageMaxLimit: defaults.pageMaxLimit });
+        };
+
+        var field = function (key, hintKey, draft, setDraft, bounds) {
+          return h(
+            'div',
+            { className: 'dvb-set-field' },
+            h(
+              'div',
+              { className: 'dvb-set-label' },
+              h('span', null, translateCurrent(key)),
+              h('input', {
+                className: 'dvb-set-num',
+                type: 'number',
+                min: bounds[0],
+                max: bounds[1],
+                step: 1,
+                value: draft,
+                disabled: saving,
+                onChange: function (event) {
+                  setDraft(event.target.value);
+                  setMessage('');
+                  setOk(false);
+                },
+              }),
+            ),
+            h('div', { className: 'dvb-set-hint' }, translateCurrent(hintKey)),
+          );
+        };
+
+        return h(
+          'div',
+          { className: 'dvb-set' },
+          h('div', { className: 'dvb-pg-title' }, translateCurrent('set.title')),
+          h('div', { className: 'dvb-set-desc' }, translateCurrent('set.desc')),
+          field('set.warn', 'set.warnHint', warnDraft, setWarnDraft, [1, 49]),
+          field('set.max', 'set.maxHint', maxDraft, setMaxDraft, [2, 50]),
+          h(
+            'div',
+            { className: 'dvb-set-row' },
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dvb-pg-btn',
+                disabled: saving || current === null,
+                onClick: submit,
+              },
+              translateCurrent('set.save'),
+            ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dvb-pg-btn',
+                disabled: saving || defaults === null,
+                onClick: restore,
+              },
+              translateCurrent('set.reset'),
+            ),
+          ),
+          h(
+            'div',
+            {
+              className: 'dvb-set-msg',
+              'data-error': ok || message === '' ? 'false' : 'true',
+              'data-ok': String(ok && message !== ''),
+            },
+            message,
+          ),
+          current === null
+            ? h('div', { className: 'dvb-set-hint' }, translateCurrent('set.loading'))
+            : h(
+                'div',
+                { className: 'dvb-set-hint' },
+                translateCurrent('set.current')
+                  .replace('{warn}', String(current.pageWarnThreshold))
+                  .replace('{max}', String(current.pageMaxLimit)),
+              ),
+        );
+      }
+
+      /**
        * The browser overview page: every workspace that holds pages, the
        * session it belongs to, and the tabs it has open — one page instead of a
-       * popover, fed by one aggregate read (`GET /overview`).
+       * popover, fed by one aggregate read (`GET /overview`). Its own tab strip
+       * carries the second pane, the page-budget settings.
        */
       function BrowserOverviewPage() {
         var [overview, setOverview] = useState(null);
         var [error, setError] = useState('');
         var [busy, setBusy] = useState({});
+        var [pane, setPane] = useState('overview');
 
         useOverviewDeps();
         useObservableVersion(overviewDeps.workspaces ? overviewDeps.workspaces.list : null);
@@ -1499,6 +1720,11 @@
 
         var scopes = overview !== null && Array.isArray(overview.scopes) ? overview.scopes : [];
         var total = overview !== null && typeof overview.totalPages === 'number' ? overview.totalPages : 0;
+        // The budget the Host enforces. Read from the overview payload so the
+        // list can flag a group that is already over the reminder threshold
+        // without a second request.
+        var budget = overview !== null && overview.settings && typeof overview.settings === 'object' ? overview.settings : null;
+        var warnAt = budget !== null && typeof budget.pageWarnThreshold === 'number' ? budget.pageWarnThreshold : 0;
         var statusKey =
           overview === null ? 'ov.loading' : overview.running === true ? 'ov.running' : overview.starting === true ? 'ov.starting' : 'ov.stopped';
         var statusState = statusKey === 'ov.running' ? 'running' : statusKey === 'ov.starting' ? 'starting' : 'idle';
@@ -1561,6 +1787,12 @@
                 ? h('span', { className: 'dvb-pg-group-sub' }, sessionTitle(jumpTo))
                 : null,
               h('span', { className: 'dvb-pg-group-n' }, entry.pages.length + ' ' + translateCurrent('ov.pages')),
+              // The same rule the Agent sees, shown where the pages are: a
+              // group past the reminder threshold says so, so "why is my strip
+              // so long" has an answer on screen.
+              warnAt > 0 && entry.pages.length > warnAt
+                ? h('span', { className: 'dvb-pg-over' }, translateCurrent('ov.over'))
+                : null,
               // Two different jobs, two buttons: the stop button ends this
               // workspace's browser (its tabs go away and Chrome shuts down once
               // nothing is left to show), the bin only closes the tabs and keeps
@@ -1613,6 +1845,30 @@
             h(
               'div',
               { className: 'dvb-pg-meta' },
+              // Two panes behind one sidebar row: the page list and the page
+              // budget. A separate row for the settings would cost the sidebar
+              // an entry for a form nobody opens often.
+              h(
+                'div',
+                { className: 'dvb-pg-tabs', role: 'tablist' },
+                ['overview', 'settings'].map(function (id) {
+                  return h(
+                    'button',
+                    {
+                      key: id,
+                      type: 'button',
+                      className: 'dvb-pg-tab',
+                      role: 'tab',
+                      'data-on': String(pane === id),
+                      'aria-selected': String(pane === id),
+                      onClick: function () {
+                        setPane(id);
+                      },
+                    },
+                    translateCurrent(id === 'settings' ? 'ov.tab.settings' : 'ov.tab.overview'),
+                  );
+                }),
+              ),
               h('span', { className: 'dvb-pg-chip', 'data-state': statusState }, translateCurrent(statusKey)),
               h(
                 'span',
@@ -1637,15 +1893,22 @@
           h(
             'div',
             { className: 'dvb-pg-body' },
-            scopes.length === 0
-              ? h(
-                  'div',
-                  { className: 'dvb-pg-empty' },
-                  translateCurrent(
-                    overview === null ? 'ov.loading' : overview.running === false ? 'ov.stoppedHint' : 'ov.empty',
-                  ),
-                )
-              : groups,
+            pane === 'settings'
+              ? h(BrowserSettingsPane, {
+                  key: 'settings',
+                  onSaved: function () {
+                    void load();
+                  },
+                })
+              : scopes.length === 0
+                ? h(
+                    'div',
+                    { className: 'dvb-pg-empty' },
+                    translateCurrent(
+                      overview === null ? 'ov.loading' : overview.running === false ? 'ov.stoppedHint' : 'ov.empty',
+                    ),
+                  )
+                : groups,
           ),
           h('div', { className: 'dvb-pg-foot', 'data-error': error === '' ? 'false' : 'true' }, error === '' ? translateCurrent('ov.hint') : error),
         );

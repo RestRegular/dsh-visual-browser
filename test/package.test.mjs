@@ -125,6 +125,17 @@ assert.ok(client.includes("className: 'dvb-pg-stop'"), 'a group header carries a
 assert.ok(client.includes("requestJson(path") || client.includes('runScopeAction'), 'the stop button reuses the scope-scoped action path');
 assert.ok(client.includes("runScopeAction('/stop'"), 'the stop button really posts /stop for its own scope');
 assert.ok(client.includes("translateCurrent('ov.stopScope')"), 'the stop button explains itself on hover');
+// The overview page carries the page-budget Settings tab: one row in the left
+// sidebar, two panes, and both numbers edited through the host.
+assert.ok(client.includes("'ov.tab.settings'"), 'the overview page has a second pane');
+assert.ok(client.includes('BrowserSettingsPane'), 'the Settings pane is its own component');
+assert.ok(client.includes("requestJson('/settings'"), 'the pane reads the budget from the host');
+assert.ok(client.includes("method: 'POST', body: patch"), 'saving posts the budget back to the host');
+assert.ok(client.includes("translateCurrent('set.invalid')"), 'a half-typed number is refused in the pane');
+assert.match(await readFile(join(root, 'lib/routes.js'), 'utf8'), /route === '\/settings'/, 'the host answers the budget read and write');
+assert.match(await readFile(join(root, 'lib/browser.js'), 'utf8'), /#refusePageBeyondLimit/, 'every page creation spends the budget in one place');
+assert.match(await readFile(join(root, 'lib/browser.js'), 'utf8'), /PAGE_LIMIT_REACHED/, 'the hard limit is a real refusal with a cleanup instruction');
+assert.match(await readFile(join(root, 'lib/tools.js'), 'utf8'), /pageReminder/, 'the reminder rides along with the open result');
 assert.ok(!client.includes("openTabIn(sessionId, KIND, { replaceTab: true })"), 'replaceTab is a tab id, never a boolean');
 assert.ok(client.includes('openTabWhenMounted'), 'the tab open waits for the session store instead of retrying on timers');
 assert.ok(client.includes('scopeAddress'), 'a scope without a session is never addressed as the default scope');
