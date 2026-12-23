@@ -7,7 +7,7 @@ A DeepSeek Harness plugin that gives the Agent a **real Chrome** and gives you a
   full DOM snapshot.
 - **One tab strip per workspace.** Sessions in the same workspace share the
   strip and the Follow flag; another workspace's pages are invisible (and
-  unaddressable) from here. `browser_open` puts a URL in a new tab of the
+  unaddressable) from here. `vbrowser_open` puts a URL in a new tab of the
   calling workspace.
 - The tab streams Chrome's own screencast (CDP `Page.startScreencast`) as a
   length-prefixed JPEG stream, decoded off the main thread onto a canvas. No
@@ -54,7 +54,7 @@ dependencies; it talks CDP over the built-in WebSocket).
    Visual Browser row — click it, or click the **浏览器** card itself and then the
    extra row beneath it. The tab opens and replaces the guide in that pane.
 2. Ask the Agent something that needs a website, for example
-   *"打开 example.com 看看首页写了什么"*. The Agent calls `browser_open`.
+   *"打开 example.com 看看首页写了什么"*. The Agent calls `vbrowser_open`.
 3. Watch the picture. Click, drag, wheel and type straight into it. The tab strip
    sits above the toolbar; the toolbar below it carries the address box (type a
    URL and press Enter) plus back / forward / reload / stop / open in system
@@ -260,7 +260,7 @@ drift from the Host's own idea of them) and the write is `POST /settings` with
 `pageWarnThreshold` and/or `pageMaxLimit`.
 
 Enforcement sits where the tab is actually created (`#openPage`), so every path
-that spends the budget is covered by one check: `browser_open`, the panel's `+`
+that spends the budget is covered by one check: `vbrowser_open`, the panel's `+`
 button, a page the page itself opens, and a URL that asks for a new tab. Reusing
 a fresh workspace's blank tab costs nothing, and reopening after a close is under
 the limit again because the closed page has already left the strip. The
@@ -272,12 +272,13 @@ tool output.
 
 | Tool | Purpose |
 | --- | --- |
-| `browser_open` | Open a URL in a new tab of the current workspace (launches Chrome on first use) and return the numbered view. A fresh workspace's blank tab is reused for its first open. |
-| `browser_see` | Fresh numbered view of the current page. |
-| `browser_act` | `click` / `upload` / `drag` / `type` / `key` / `hover` / `scroll` / `select` / `back` / `forward` / `reload` / `wait` / `close`, then return the new view **and, by default, a picture of the result in the same answer** — the old “click, screenshot, read_image” is one call. `screenshot: false` skips the picture, `read: false` only saves it, `delay_ms` waits before the shot. |
-| `browser_text` | Read text of the page or of one element (a link also returns its `href`). |
-| `browser_screenshot` | Capture a picture and hand it to the model in the same answer (`read: false` returns only the saved path). |
-| `browser_cdp` | One raw CDP command (`method`, `params`, optional `page`) for what the numbered view cannot express — `Runtime.evaluate`, `Network.*`, `Emulation.*`. Routing it through the manager keeps the panel, the action log and the takeover mode on the same page. |
+| `vbrowser_open` | Open a URL in a new tab of the current workspace in the integrated DSH Visual Browser (launches Chrome on first use) and return the numbered view plus a `TABS [N]` tag. A fresh workspace's blank tab is reused for its first open. |
+| `vbrowser_tabs` | List all open tabs in this workspace (IDs, titles, URLs, active status), or pass `select` to switch the active tab. |
+| `vbrowser_see` | Fresh numbered view of the current page plus a `TABS [N]` tag. |
+| `vbrowser_act` | `click` / `upload` / `drag` / `type` / `key` / `hover` / `scroll` / `select` / `back` / `forward` / `reload` / `wait` / `close`, then return the new view, `TABS [N]` tag, **and, by default, a picture of the result in the same answer** — the old “click, screenshot, read_image” is one call. `screenshot: false` skips the picture, `read: false` only saves it, `delay_ms` waits before the shot. |
+| `vbrowser_text` | Read text of the page (with `TABS [N]` tag) or of one element (a link also returns its `href`). |
+| `vbrowser_screenshot` | Capture a picture and hand it to the model in the same answer (`read: false` returns only the saved path). |
+| `vbrowser_cdp` | One raw CDP command (`method`, `params`, optional `page`) for what the numbered view cannot express — `Runtime.evaluate`, `Network.*`, `Emulation.*`. Routing it through the manager keeps the panel, the action log and the takeover mode on the same page. |
 
 ### Takeover: the Agent gets the panel
 
@@ -288,7 +289,7 @@ pale orange-red vignette towards the edges — and takes every pointer event, so
 nothing in the panel can be clicked, typed into or dragged. The Agent's own
 operations then decide what you see: whichever tab it reads or acts on becomes
 the active page, so the live picture switches to it by itself (this also holds
-for `browser_cdp`, as long as the command names its `page`). Leave with **Esc**
+for `vbrowser_cdp`, as long as the command names its `page`). Leave with **Esc**
 or the **退出跟随 / Stop following** button on the sheet; closing the panel
 leaves the mode in force, because Follow is remembered per workspace and the
 next Session of that workspace opens with it still set. The Agent can keep the
@@ -332,7 +333,7 @@ of clicking the wrong element.
 ### Acting by coordinates
 
 Anything visible in the picture can also be driven by position alone — `x` / `y`
-in CSS pixels, the same scale as `browser_screenshot` — for the cases where the
+in CSS pixels, the same scale as `vbrowser_screenshot` — for the cases where the
 element view has nothing to offer: canvas apps, maps, and every widget inside a
 cross-origin iframe, where `querySelector` is blocked by the same-origin policy
 while the DevTools input domain still hits whatever is under the pointer.
@@ -346,8 +347,8 @@ path, `to_x` / `to_y` are the drop point, and a `ref` may stand in for the
 starting `x` / `y`:
 
 ```
-browser_act({ action: 'drag', x: 486, y: 421, to_x: 704, to_y: 421 })
-browser_act({ action: 'click', x: 640, y: 400 })
+vbrowser_act({ action: 'drag', x: 486, y: 421, to_x: 704, to_y: 421 })
+vbrowser_act({ action: 'click', x: 640, y: 400 })
 ```
 
 ## Configuration
@@ -430,7 +431,7 @@ Chrome is killed with its process tree when the plugin unloads.
 - The stream is a raw binary response on purpose: `multipart/x-mixed-replace`
   parsing differs between browser builds, so the panel parses frames itself.
 - The model-facing tools act on the **active page of the calling Session's
-  workspace**: `browser_open` opens a new tab there and every read/act applies
+  workspace**: `vbrowser_open` opens a new tab there and every read/act applies
   to that workspace's active page, so "the current page" stays unambiguous
   while other workspaces keep their own strips. In takeover mode the tools'
   `page` argument also moves that workspace's active page, which is how the

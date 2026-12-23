@@ -1,5 +1,14 @@
 import assert from 'node:assert/strict';
-import { formatSnapshot, describeAction, scrollProgress, wellFormedText, clipEnd } from '../lib/format.js';
+import {
+  formatSnapshot,
+  formatTabsList,
+  formatTabsTag,
+  tabLabel,
+  describeAction,
+  scrollProgress,
+  wellFormedText,
+  clipEnd,
+} from '../lib/format.js';
 
 const snapshot = {
   url: 'https://demo.test/login',
@@ -69,5 +78,41 @@ assert.equal(wellFormedText('ok 😀'), 'ok 😀');
 assert.equal(wellFormedText(null), '');
 assert.equal(wellFormedText(undefined), '');
 assert.equal(wellFormedText(String.fromCharCode(0xdc00) + 'x'), '\uFFFDx');
+
+// Tab labels, compact TABS [N] tag, and vbrowser_tabs list
+assert.equal(tabLabel({ url: 'https://www.google.com/search?q=dsh', title: 'Google' }), 'google');
+assert.equal(tabLabel({ url: 'https://www.facebook.com/', title: 'Facebook' }), 'facebook');
+assert.equal(tabLabel({ url: 'https://twitter.com/home', title: 'Home / X' }), 'twitter');
+assert.equal(tabLabel({ url: 'https://docs.github.com/en', title: 'GitHub Docs' }), 'docs.github');
+assert.equal(tabLabel({ url: 'http://127.0.0.1:3080/', title: 'DeepSeek Harness' }), 'DeepSeek Harness');
+assert.equal(tabLabel({ url: 'about:blank', title: '' }), 'blank');
+
+assert.equal(formatTabsTag([]), '');
+const threeTabs = [
+  { id: 'p1', url: 'https://www.google.com/', title: 'Google', active: true },
+  { id: 'p2', url: 'https://www.facebook.com/', title: 'Facebook', active: false },
+  { id: 'p3', url: 'https://twitter.com/', title: 'Twitter', active: false },
+];
+const tag3 = formatTabsTag(threeTabs);
+assert.ok(tag3.startsWith('TABS [3]: *google (p1), facebook (p2), twitter (p3)'), tag3);
+assert.ok(tag3.includes('vbrowser_tabs'), tag3);
+assert.ok(tag3.includes('page='), tag3);
+
+const fiveTabs = [
+  ...threeTabs.map((t) => ({ ...t, active: false })),
+  { id: 'p4', url: 'https://github.com/', title: 'GitHub', active: false },
+  { id: 'p5', url: 'https://news.ycombinator.com/', title: 'HN', active: true },
+];
+const tag5 = formatTabsTag(fiveTabs);
+assert.ok(tag5.startsWith('TABS [5]: '), tag5);
+assert.ok(tag5.includes('*news.ycombinator (p5)'), 'active tab beyond maxPreview stays visible');
+assert.ok(tag5.includes('(+2 more)'), tag5);
+assert.ok(tag5.includes('call vbrowser_tabs to see more'), tag5);
+
+const list3 = formatTabsList(threeTabs);
+assert.ok(list3.includes('TABS [3] (integrated DSH Visual Browser'));
+assert.ok(list3.includes('* [p1] Google — https://www.google.com/'));
+assert.ok(list3.includes('  [p2] Facebook — https://www.facebook.com/'));
+assert.ok(formatTabsList([]).includes('TABS [0]'));
 
 console.log('format.test.mjs ok');
